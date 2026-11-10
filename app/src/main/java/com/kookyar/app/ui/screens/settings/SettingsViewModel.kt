@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kookyar.app.AppGraph
-import com.kookyar.app.core.about.Changelog
 import com.kookyar.app.core.metronome.TonePlayer
 import com.kookyar.app.core.updater.UpdateChecker
 import com.kookyar.app.data.settings.AppSettings
@@ -52,17 +51,6 @@ class SettingsViewModel : ViewModel() {
     private val _update = MutableStateFlow<UpdateUi>(UpdateUi.Idle)
     val update: StateFlow<UpdateUi> = _update.asStateFlow()
 
-    /** Bundled + remote (update.json) version history for «نسخه و تغییرات». */
-    private val _changelog = MutableStateFlow(Changelog.entries)
-    val changelog: StateFlow<List<Changelog.Entry>> = _changelog.asStateFlow()
-
-    init {
-        // silently merge the hosted changelog into the settings list -
-        // release notes for versions published after THIS build appear
-        // without any app update
-        refreshChangelog()
-    }
-
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { AppGraph.settingsStore.setTheme(mode) }
     fun setHaptics(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setHaptics(v) }
     fun setQuarterTones(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setQuarterTones(v) }
@@ -93,9 +81,6 @@ class SettingsViewModel : ViewModel() {
             AppGraph.settingsStore.setLastUpdateCheck(System.currentTimeMillis())
             result.fold(
                 onSuccess = { manifest ->
-                    manifest.toChangelogEntry()?.let { remote ->
-                        _changelog.value = Changelog.mergedWith(remote)
-                    }
                     _update.value =
                         if (UpdateChecker.isNewer(manifest)) UpdateUi.Available(manifest)
                         else UpdateUi.UpToDate
@@ -112,35 +97,6 @@ class SettingsViewModel : ViewModel() {
                 }
             )
         }
-    }
-
-    /**
-     * Fetches update.json and merges its changelog into the version list.
-     * Silent by design: on any failure the bundled [Changelog.entries]
-     * stays as-is, so the section never breaks offline.
-     */
-    fun refreshChangelog() {
-        viewModelScope.launch {
-            UpdateChecker.check().onSuccess { manifest ->
-                manifest.toChangelogEntry()?.let { remote ->
-                    _changelog.value = Changelog.mergedWith(remote)
-                }
-            }
-        }
-    }
-
-    /** Maps the update manifest to a changelog entry (null when it has no notes). */
-    private fun UpdateChecker.UpdateManifest.toChangelogEntry(): Changelog.Entry? {
-        val fa = changelogFor(fa = true)
-        val en = changelogFor(fa = false)
-        if (fa.isEmpty() && en.isEmpty()) return null
-        return Changelog.Entry(
-            versionCode = versionCode,
-            versionName = versionName,
-            date = date,
-            fa = fa,
-            en = en
-        )
     }
 
     fun openBazaar(context: Context, manifest: UpdateChecker.UpdateManifest?) =

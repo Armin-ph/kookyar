@@ -1,22 +1,20 @@
 {
   "_comment": "Kookyar update manifest template. Host this file anywhere reachable (GitHub raw, your CDN, ...) and put its URL in UpdateChecker.UPDATE_JSON_URL. On every release: bump version_code + version_name, set date, translate the changelog lists (fa/en) — the app merges these release notes into Settings → «نسخه و تغییرات» automatically (no new APK needed for note fixes). version_code is compared against the installed BuildConfig.VERSION_CODE.",
-  "version_code": 3,
-  "version_name": "1.1.1",
-  "date": "2026-11-08",
+  "version_code": 4,
+  "version_name": "1.1.5",
+  "date": "2026-11-11",
   "min_version_code": 1,
   "apk_url": "https://github.com/Armin-ph/kookyar/releases/download/v1.1.1/kookyar-v1.1.1.apk",
   "changelog": {
     "fa": [
-      "عکس تار سه تار سنتور و کمانچه با عکس واقعی سازها جایگزین شد",
-      "رفع خطای «بررسی ناموفق بود» هنگام چک کردن به روزرسانی",
-      "پیام های خطای بروزرسانی رفع شد"
-
+      "عکس تار، سه‌تار، سنتور و کمانچه با عکس واقعی سازها جایگزین شد",
+      "رفع خطای «بررسی ناموفق بود» هنگام چک کردن به‌روزرسانی",
+      "پیام‌های خطای به‌روزرسانی دقیق‌تر شد؛ برای قطع اینترنت، پیدا نشدن فایل (۴۰۴) و خطای سرور هر کدام پیام جدا نمایش داده می‌شود"
     ],
     "en": [
       "Replaced Tar, Setar, Santur and Kamancheh pictures with real photos of the instruments",
       "Fixed the «Check failed» error when checking for updates",
-      "Fixed update error messages"
-
+      "Clearer update error messages: no internet, file not found (404) and server error now each show their own message"
     ]
   },
   "markets": {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToLong
 
@@ -27,11 +28,26 @@ import kotlin.math.roundToLong
  */
 class MetronomeEngine(private val scope: CoroutineScope) {
 
-    enum class Subdivision(val perBeat: Int, val faName: String, val enName: String) {
-        QUARTER(1, "نت", "Quarter"),
-        EIGHTH(2, "چنگ", "Eighth"),
-        TRIPLET(3, "سه‌تایی", "Triplet"),
-        SIXTEENTH(4, "شانزدهم", "16th")
+    /**
+     * Subdivision = the NOTE VALUE each click represents, written as a
+     * fraction of a whole note (ارزش زمانی نت): 4/4 = whole, 2/4 = half,
+     * 1/4 = quarter, 1/8 = eighth, 1/16 = sixteenth, 1/32 = thirty-second.
+     *
+     * [beatFraction] is the duration of one click measured in beats
+     * (a beat = a quarter note, because BPM counts quarter notes):
+     *   1/4 note → 1 click per beat  (beatFraction = 1)
+     *   1/8 note → 2 clicks per beat (beatFraction = 0.5)
+     *   4/4 note → 1 click every 4 beats (beatFraction = 4)
+     * All values are exact binary fractions, so the beat position
+     * `clickIndex * beatFraction` never drifts.
+     */
+    enum class Subdivision(val beatFraction: Double, val faName: String, val enName: String) {
+        WHOLE(4.0, "۴/۴", "4/4"),
+        HALF(2.0, "۲/۴", "2/4"),
+        QUARTER(1.0, "۱/۴", "1/4"),
+        EIGHTH(0.5, "۱/۸", "1/8"),
+        SIXTEENTH(0.25, "۱/۱۶", "1/16"),
+        THIRTY_SECOND(0.125, "۱/۳۲", "1/32")
     }
 
     data class Config(
@@ -134,9 +150,9 @@ class MetronomeEngine(private val scope: CoroutineScope) {
         try {
             while (kotlin.coroutines.coroutineContext.isActive && running.get()) {
                 val cfg = config
-                val subs = cfg.subdivision.perBeat
+                val beatFraction = cfg.subdivision.beatFraction
                 val beatFrames = 60.0 / cfg.bpm * ClickSynth.SAMPLE_RATE
-                val subFrames = beatFrames / subs
+                val clickFrames = beatFrames * beatFraction
 
                 java.util.Arrays.fill(chunk, 0f)
                 val chunkStart = totalWritten
@@ -144,9 +160,12 @@ class MetronomeEngine(private val scope: CoroutineScope) {
 
                 // schedule every click that starts inside this chunk
                 while (nextClickFrame < chunkEnd) {
-                    val beatInBar = ((clickIndex / subs) % cfg.beatsPerBar).toInt()
-                    val sub = (clickIndex % subs).toInt()
-                    val level = if (sub == 0) {
+                    // position of this click in beats - exact for every note value
+                    val beatPos = clickIndex * beatFraction
+                    val beatInBar = (floor(beatPos) % cfg.beatsPerBar).toInt()
+                    // accents only fire on clicks that land exactly ON a beat
+                    val onBeat = beatPos == floor(beatPos)
+                    val level = if (onBeat) {
                         (cfg.accents.getOrNull(beatInBar) ?: 0).coerceIn(0, 2)
                     } else 0
 
@@ -169,15 +188,17 @@ class MetronomeEngine(private val scope: CoroutineScope) {
 
                     _beats.tryEmit(
                         BeatEvent(
-                            bar = ((clickIndex / subs / cfg.beatsPerBar)).toInt(),
+                            bar = (floor(beatPos / cfg.beatsPerBar)).toInt(),
                             beat = beatInBar,
-                            subBeat = sub,
+                            subBeat = if (beatFraction < 1.0)
+                                (clickIndex % (1.0 / beatFraction).toInt()).toInt()
+                            else 0,
                             level = level,
                             audibleAtMs = audibleAt
                         )
                     )
 
-                    nextClickFrame += max(1L, subFrames.roundToLong())
+                    nextClickFrame += max(1L, clickFrames.roundToLong())
                     clickIndex++
                 }
 

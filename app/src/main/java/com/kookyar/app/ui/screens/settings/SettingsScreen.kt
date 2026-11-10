@@ -2,6 +2,7 @@ package com.kookyar.app.ui.screens.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,16 +16,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.CurrencyBitcoin
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GetApp
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.InstallMobile
@@ -32,7 +35,11 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Payment
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -57,12 +64,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kookyar.app.BuildConfig
+import com.kookyar.app.core.about.AboutLinks
 import com.kookyar.app.core.i18n.AppLanguage
 import com.kookyar.app.core.i18n.LocalAppLang
 import com.kookyar.app.core.i18n.LocalStrings
@@ -89,13 +100,11 @@ fun SettingsScreen() {
     val vm: SettingsViewModel = viewModel()
     val state by vm.settings.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
-    // bundled + remote (update.json) version history
-    val changelog by vm.changelog.collectAsStateWithLifecycle()
     val palette = KookTheme.colors
     val s = LocalStrings.current
     val lang = LocalAppLang.current
     val context = LocalContext.current
-    var showChangelog by remember { mutableStateOf(false) }
+    var aboutOpen by remember { mutableStateOf(false) }
 
     // leave no stale update state behind when the user leaves the page
     DisposableEffect(Unit) {
@@ -439,11 +448,15 @@ fun SettingsScreen() {
 
         Spacer(Modifier.height(16.dp))
 
-        // ---------- version & changelog ---------- //
-        SectionTitle(s.versionSection)
+        // ---------- about app (collapsible) ---------- //
+        SectionTitle(s.aboutSection)
         Spacer(Modifier.height(10.dp))
         GlassCard(modifier = Modifier.fillMaxWidth()) {
+            // header: app identity + current version — tap to open/close
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { aboutOpen = !aboutOpen },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -470,63 +483,90 @@ fun SettingsScreen() {
                         color = palette.textDim
                     )
                 }
-                IconButton(onClick = { showChangelog = !showChangelog }) {
-                    Icon(
-                        if (showChangelog) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        if (showChangelog) s.hideChangelog else s.showChangelog,
-                        tint = palette.gold
-                    )
-                }
+                Icon(
+                    if (aboutOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    null,
+                    tint = palette.gold
+                )
             }
 
-            AnimatedVisibility(visible = showChangelog) {
-                Column(modifier = Modifier.padding(top = 10.dp)) {
-                    changelog.forEach { entry ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(palette.cardStrong)
-                                .padding(12.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "v${entry.versionName}",
-                                    fontFamily = Vazirmatn,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = palette.gold
+            // expanded: links + donate
+            AnimatedVisibility(visible = aboutOpen) {
+                Column(
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AboutLinkRow(
+                        icon = Icons.Rounded.Code,
+                        tint = palette.cyan,
+                        title = s.aboutGitHub,
+                        desc = s.aboutGitHubDesc
+                    ) { openExternal(context, AboutLinks.GITHUB, s.linkComingSoon) }
+                    AboutLinkRow(
+                        icon = Icons.Rounded.Send,
+                        tint = palette.violet,
+                        title = s.aboutTelegram,
+                        desc = s.aboutTelegramDesc
+                    ) { openExternal(context, AboutLinks.TELEGRAM, s.linkComingSoon) }
+                    AboutLinkRow(
+                        icon = Icons.Rounded.Public,
+                        tint = palette.gold,
+                        title = s.aboutWebsite,
+                        desc = s.aboutWebsiteDesc
+                    ) { openExternal(context, AboutLinks.WEBSITE, s.linkComingSoon) }
+
+                    // ---- donate / support ---- //
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.cardStrong)
+                            .padding(12.dp)
+                    ) {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Favorite,
+                                    null,
+                                    tint = palette.coral,
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(Modifier.weight(1f))
-                                if (entry.date.isNotBlank()) {
-                                    Text(
-                                        entry.date.toNum(lang),
-                                        fontFamily = Vazirmatn,
-                                        fontSize = 11.sp,
-                                        color = palette.textDim
-                                    )
-                                }
+                                Text(
+                                    s.supportTitle,
+                                    fontFamily = Vazirmatn,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
                             }
-                            Spacer(Modifier.height(6.dp))
-                            val items = if (lang.isFa) entry.fa else entry.en
-                            items.forEach { item ->
-                                Row(modifier = Modifier.padding(vertical = 2.dp)) {
-                                    Text(
-                                        "•  ",
-                                        fontFamily = Vazirmatn,
-                                        fontSize = 12.sp,
-                                        color = palette.cyan
-                                    )
-                                    Text(
-                                        item,
-                                        fontFamily = Vazirmatn,
-                                        fontSize = 12.sp,
-                                        color = palette.textDim
-                                    )
-                                }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                s.supportDesc,
+                                fontFamily = Vazirmatn,
+                                fontSize = 11.sp,
+                                color = palette.textDim
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                DonateButton(
+                                    icon = Icons.Rounded.Payment,
+                                    label = s.payRial,
+                                    tint = palette.mint,
+                                    modifier = Modifier.weight(1f)
+                                ) { openExternal(context, AboutLinks.DONATE_RIAL, s.linkComingSoon) }
+                                DonateButton(
+                                    icon = Icons.Rounded.CurrencyBitcoin,
+                                    label = s.payCrypto,
+                                    tint = palette.gold,
+                                    modifier = Modifier.weight(1f)
+                                ) { openExternal(context, AboutLinks.DONATE_CRYPTO, s.linkComingSoon) }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
@@ -578,6 +618,98 @@ private fun StatusLine(icon: ImageVector, tint: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
         Text(text, fontFamily = Vazirmatn, fontSize = 12.sp, color = tint)
+    }
+}
+
+/** Opens [url] in the browser; a blank link shows a «به‌زودی» toast instead. */
+private fun openExternal(context: android.content.Context, url: String, comingSoon: String) {
+    if (url.isBlank()) {
+        Toast.makeText(context, comingSoon, Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    } catch (_: Throwable) {
+        // no browser on the device - nothing to do
+    }
+}
+
+/** One tappable link row of the «درباره اپلیکیشن» card (icon + title + desc). */
+@Composable
+private fun AboutLinkRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    desc: String,
+    onClick: () -> Unit
+) {
+    val palette = KookTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.cardStrong)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(tint.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                fontFamily = Vazirmatn,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            )
+            Text(
+                desc,
+                fontFamily = Vazirmatn,
+                fontSize = 11.sp,
+                color = palette.textDim
+            )
+        }
+        Icon(Icons.Rounded.OpenInNew, null, tint = palette.textDim, modifier = Modifier.size(15.dp))
+    }
+}
+
+/** One of the two donate buttons (پرداخت با ریال / پرداخت با کریپتو). */
+@Composable
+private fun DonateButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(tint.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            label,
+            fontFamily = Vazirmatn,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            color = tint
+        )
     }
 }
 

@@ -46,10 +46,9 @@ import java.net.URL
  * }
  * ```
  *
- * The `changelog` (+ `date`) fields are ALSO merged into Settings →
- * «نسخه و تغییرات» at runtime (see [com.kookyar.app.core.about.Changelog]),
- * so release notes for future versions can be published without shipping
- * a new APK.
+ * The `changelog` (+ `date`) fields are shown in the update panel
+ * (Settings → به‌روزرسانی → نسخهٔ جدید موجود است), so release notes for
+ * future versions can be published without shipping a new APK.
  */
 object UpdateChecker {
 
@@ -75,7 +74,7 @@ object UpdateChecker {
         @SerialName("version_name") val versionName: String,
         @SerialName("min_version_code") val minVersionCode: Int = 0,
         @SerialName("apk_url") val apkUrl: String? = null,
-        /** ISO release date - shown in Settings → «نسخه و تغییرات» (optional). */
+        /** ISO release date - shown with the available-update panel (optional). */
         val date: String = "",
         val changelog: Map<String, List<String>> = emptyMap(),
         val markets: Markets? = null

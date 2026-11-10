@@ -122,12 +122,22 @@ class Strings(private val lang: AppLanguage) {
     val languageFa get() = "فارسی"
     val languageEn get() = "English"
 
-    // version & changelog
-    val versionSection get() = if (fa) "نسخه و تغییرات" else "Version & changes"
+    // version (shown inside «درباره اپلیکیشن»)
     val versionWord get() = if (fa) "نسخه" else "Version"
-    val whatsNew get() = if (fa) "تغییرات نسخه‌ها" else "What's new"
-    val showChangelog get() = if (fa) "نمایش تغییرات" else "Show changelog"
-    val hideChangelog get() = if (fa) "بستن تغییرات" else "Hide changelog"
+
+    // about app (collapsible card in settings)
+    val aboutSection get() = if (fa) "درباره اپلیکیشن" else "About app"
+    val aboutGitHub get() = if (fa) "سورس اپلیکیشن (گیت‌هاب)" else "Source code (GitHub)"
+    val aboutGitHubDesc get() = if (fa) "کد برنامه در گیت‌هاب" else "App code on GitHub"
+    val aboutTelegram get() = if (fa) "کانال تلگرام" else "Telegram channel"
+    val aboutTelegramDesc get() = if (fa) "اخبار و اعلان‌های نسخه‌های جدید" else "News and release updates"
+    val aboutWebsite get() = if (fa) "وبسایت شخصی" else "Personal website"
+    val aboutWebsiteDesc get() = if (fa) "صفحهٔ سازندهٔ کوک‌یار" else "Kookyar's developer page"
+    val supportTitle get() = if (fa) "حمایت از کوک‌یار (دونیت)" else "Support Kookyar (donate)"
+    val supportDesc get() = if (fa) "اگر کوک‌یار به کارت اومده، با دونیت ازش حمایت کن ❤" else "If Kookyar helps you, support it with a donation ❤"
+    val payRial get() = if (fa) "پرداخت با ریال" else "Pay with Rial"
+    val payCrypto get() = if (fa) "پرداخت با کریپتو" else "Pay with Crypto"
+    val linkComingSoon get() = if (fa) "لینک این بخش به‌زودی اضافه می‌شود" else "This link is coming soon"
 
     // update section
     val updateSection get() = if (fa) "به‌روزرسانی برنامه" else "App updates"
@@ -203,7 +213,7 @@ class Strings(private val lang: AppLanguage) {
     val btnReplayNote get() = if (fa) "پخش دوباره نت" else "Replay note"
     val earHint get() = if (fa) "هر راند یک نت پخش می‌شود؛ انتخاب کن و ببین درست بود یا نه" else "Each round plays one note; guess it and see if you were right"
     val praiseList get() = if (fa)
-        listOf("آفرین!", "عالی بود!", "دقیق بود!", "همینه!", "دارت عالی می‌شی!")
+        listOf("آفرین!", "عالی بود!", "دقیق بود!", "همینه!", "داری عالی می‌شی!")
     else
         listOf("Well done!", "Great!", "Spot on!", "That's it!", "You're on fire!")
     fun wrongAnswer(note: String) = if (fa) "نشد! جواب: $note" else "Not quite! It was $note"

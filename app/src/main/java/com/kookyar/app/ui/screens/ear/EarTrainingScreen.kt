@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +50,7 @@ import com.kookyar.app.ui.theme.KookTheme
 import com.kookyar.app.ui.theme.Vazirmatn
 import com.kookyar.app.utils.toNum
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EarTrainingScreen(
     onOpenSettings: () -> Unit
@@ -90,22 +93,23 @@ fun EarTrainingScreen(
 
         // ---------- level selector ---------- //
         GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
+            // FlowRow lets the difficulty chips wrap to a second line on narrow
+            // screens (English labels are wide) instead of squeezing inside one Row
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     s.difficulty,
                     fontFamily = Vazirmatn,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SelectChip("${3.toNum(lang)} ${s.optionsWord}", state.optionsCount == 3) { vm.setOptionsCount(3) }
-                    SelectChip("${4.toNum(lang)} ${s.optionsWord}", state.optionsCount == 4) { vm.setOptionsCount(4) }
-                    SelectChip("${6.toNum(lang)} ${s.optionsWord}", state.optionsCount == 6) { vm.setOptionsCount(6) }
-                }
+                SelectChip("${3.toNum(lang)} ${s.optionsWord}", state.optionsCount == 3) { vm.setOptionsCount(3) }
+                SelectChip("${4.toNum(lang)} ${s.optionsWord}", state.optionsCount == 4) { vm.setOptionsCount(4) }
+                SelectChip("${6.toNum(lang)} ${s.optionsWord}", state.optionsCount == 6) { vm.setOptionsCount(6) }
             }
             Spacer(Modifier.height(8.dp))
             Row(
