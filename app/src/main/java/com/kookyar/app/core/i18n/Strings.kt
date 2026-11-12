@@ -133,11 +133,33 @@ class Strings(private val lang: AppLanguage) {
     val aboutTelegramDesc get() = if (fa) "اخبار و اعلان‌های نسخه‌های جدید" else "News and release updates"
     val aboutWebsite get() = if (fa) "وبسایت شخصی" else "Personal website"
     val aboutWebsiteDesc get() = if (fa) "صفحهٔ سازندهٔ کوک‌یار" else "Kookyar's developer page"
-    val supportTitle get() = if (fa) "حمایت از کوک‌یار (دونیت)" else "Support Kookyar (donate)"
-    val supportDesc get() = if (fa) "اگر کوک‌یار به کارت اومده، با دونیت ازش حمایت کن ❤" else "If Kookyar helps you, support it with a donation ❤"
+    val supportTitle get() = if (fa) "حمایت از کوک‌یار (دونیتو)" else "Support Kookyar (Donito)"
+    val supportDesc get() = if (fa)
+        "اگر کوک‌یار به کارت اومده، ازش حمایت کن ❤ هر دو روش ریالی و کریپتو"
+    else
+        "If Kookyar helps you, support it ❤ both Rial and Crypto"
     val payRial get() = if (fa) "پرداخت با ریال" else "Pay with Rial"
     val payCrypto get() = if (fa) "پرداخت با کریپتو" else "Pay with Crypto"
     val linkComingSoon get() = if (fa) "لینک این بخش به‌زودی اضافه می‌شود" else "This link is coming soon"
+
+    // in-app Donito payment screen (ریالی — WebView)
+    val retry get() = if (fa) "تلاش مجدد" else "Retry"
+    val donateScreenTitle get() = if (fa) "حمایت مالی" else "Donate"
+    val donateSecureNote get() = if (fa) "پرداخت امن از طریق دونیتو" else "Secure payment via Donito"
+    val donateError get() = if (fa)
+        "باز کردن صفحهٔ پرداخت ناموفق بود؛ اتصال اینترنت را بررسی کن."
+    else
+        "Couldn't open the payment page; check your internet connection."
+    val donateOpenInBrowser get() = if (fa) "باز کردن در مرورگر" else "Open in browser"
+
+    // crypto wallets popup (پاپ‌آپ ولت‌های کریپتو)
+    val cryptoWalletsTitle get() = if (fa) "ولت‌های کریپتو" else "Crypto wallets"
+    val cryptoWalletsDesc get() = if (fa)
+        "آدرس ولت را کپی کن و حمایتت را بفرست ❤"
+    else
+        "Copy a wallet address and send your support ❤"
+    val copiedToast get() = if (fa) "آدرس کپی شد ✓" else "Address copied ✓"
+    val closeWord get() = if (fa) "بستن" else "Close"
 
     // update section
     val updateSection get() = if (fa) "به‌روزرسانی برنامه" else "App updates"

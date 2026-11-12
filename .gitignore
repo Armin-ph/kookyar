@@ -13,6 +13,15 @@ captures/
 # Local machine config
 local.properties
 
+# مستندات داخلی — در ریپوی عمومی منتشر نمی‌شوند
+# Internal docs - never published in the public repository
+CHANGELOG.md
+DEVELOPER.md
+
+# فایل‌های APK — فقط به‌صورت Release در گیت‌هاب منتشر می‌شوند، نه در خود ریپو
+# APK files - published only as GitHub Releases, never inside the repo
+*.apk
+
 # Signing secrets — هرگز به git اضافه نشوند
 keystore.properties
 app/keystore.properties

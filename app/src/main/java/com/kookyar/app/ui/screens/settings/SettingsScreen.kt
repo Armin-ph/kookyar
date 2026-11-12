@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kookyar.app.BuildConfig
 import com.kookyar.app.core.about.AboutLinks
+import com.kookyar.app.ui.screens.donate.CryptoWalletsDialog
 import com.kookyar.app.core.i18n.AppLanguage
 import com.kookyar.app.core.i18n.LocalAppLang
 import com.kookyar.app.core.i18n.LocalStrings
@@ -96,7 +97,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
     val vm: SettingsViewModel = viewModel()
     val state by vm.settings.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
@@ -105,6 +106,7 @@ fun SettingsScreen() {
     val lang = LocalAppLang.current
     val context = LocalContext.current
     var aboutOpen by remember { mutableStateOf(false) }
+    var showCryptoWallets by remember { mutableStateOf(false) }
 
     // leave no stale update state behind when the user leaves the page
     DisposableEffect(Unit) {
@@ -558,13 +560,13 @@ fun SettingsScreen() {
                                     label = s.payRial,
                                     tint = palette.mint,
                                     modifier = Modifier.weight(1f)
-                                ) { openExternal(context, AboutLinks.DONATE_RIAL, s.linkComingSoon) }
+                                ) { onOpenDonate() }
                                 DonateButton(
                                     icon = Icons.Rounded.CurrencyBitcoin,
                                     label = s.payCrypto,
                                     tint = palette.gold,
                                     modifier = Modifier.weight(1f)
-                                ) { openExternal(context, AboutLinks.DONATE_CRYPTO, s.linkComingSoon) }
+                                ) { showCryptoWallets = true }
                             }
                         }
                     }
@@ -598,6 +600,11 @@ fun SettingsScreen() {
         )
 
         Spacer(Modifier.height(20.dp))
+    }
+
+    // پاپ‌آپ گرافیکی ولت‌های کریپتو — Crypto wallets popup
+    if (showCryptoWallets) {
+        CryptoWalletsDialog(onDismiss = { showCryptoWallets = false })
     }
 }
 

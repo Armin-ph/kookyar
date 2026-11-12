@@ -30,6 +30,7 @@ import com.kookyar.app.ui.components.KookMetronome
 import com.kookyar.app.ui.components.KookTuningFork
 import com.kookyar.app.ui.components.NavItem
 import com.kookyar.app.ui.components.SparkleField
+import com.kookyar.app.ui.screens.donate.DonitoPaymentScreen
 import com.kookyar.app.ui.screens.ear.EarTrainingScreen
 import com.kookyar.app.ui.screens.history.HistoryScreen
 import com.kookyar.app.ui.screens.instruments.InstrumentsScreen
@@ -57,6 +58,7 @@ private fun AppRoot(themeMode: ThemeMode) {
     val s = LocalStrings.current
     val lang = LocalAppLang.current
     var tab by rememberSaveable { mutableStateOf(Routes.TUNER.name) }
+    var showDonate by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val navItems = remember(lang) {
@@ -74,44 +76,52 @@ private fun AppRoot(themeMode: ThemeMode) {
     // page titles (مترونوم، تاریخچه کوک، انتخاب ساز، ...) invisible on the dark
     // gradient background.
     CompositionLocalProvider(LocalContentColor provides palette.onBackground) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(palette.bgTop, palette.bgBottom)))
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
-                SparkleField(modifier = Modifier.fillMaxSize(), enabled = true)
-                when (Routes.valueOf(tab)) {
-                    Routes.TUNER -> TunerScreen(
-                        onOpenSettings = { tab = Routes.SETTINGS.name },
-                        onOpenInstruments = { tab = Routes.INSTRUMENTS.name },
-                        onCycleTheme = {
-                            val next = when (themeMode) {
-                                ThemeMode.GLASS -> ThemeMode.PERSIAN
-                                ThemeMode.PERSIAN -> ThemeMode.NEON
-                                ThemeMode.NEON -> ThemeMode.GLASS
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(palette.bgTop, palette.bgBottom)))
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    SparkleField(modifier = Modifier.fillMaxSize(), enabled = true)
+                    when (Routes.valueOf(tab)) {
+                        Routes.TUNER -> TunerScreen(
+                            onOpenSettings = { tab = Routes.SETTINGS.name },
+                            onOpenInstruments = { tab = Routes.INSTRUMENTS.name },
+                            onCycleTheme = {
+                                val next = when (themeMode) {
+                                    ThemeMode.GLASS -> ThemeMode.PERSIAN
+                                    ThemeMode.PERSIAN -> ThemeMode.NEON
+                                    ThemeMode.NEON -> ThemeMode.GLASS
+                                }
+                                scope.launch { AppGraph.settingsStore.setTheme(next) }
+                            },
+                            onToggleLanguage = {
+                                val next = if (lang.isFa) com.kookyar.app.core.i18n.AppLanguage.EN
+                                else com.kookyar.app.core.i18n.AppLanguage.FA
+                                scope.launch { AppGraph.settingsStore.setLanguage(next) }
                             }
-                            scope.launch { AppGraph.settingsStore.setTheme(next) }
-                        },
-                        onToggleLanguage = {
-                            val next = if (lang.isFa) com.kookyar.app.core.i18n.AppLanguage.EN
-                            else com.kookyar.app.core.i18n.AppLanguage.FA
-                            scope.launch { AppGraph.settingsStore.setLanguage(next) }
-                        }
-                    )
-                    Routes.METRONOME -> MetronomeScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
-                    Routes.INSTRUMENTS -> InstrumentsScreen(onDone = { tab = Routes.TUNER.name })
-                    Routes.EAR -> EarTrainingScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
-                    Routes.HISTORY -> HistoryScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
-                    Routes.SETTINGS -> SettingsScreen()
+                        )
+                        Routes.METRONOME -> MetronomeScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
+                        Routes.INSTRUMENTS -> InstrumentsScreen(onDone = { tab = Routes.TUNER.name })
+                        Routes.EAR -> EarTrainingScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
+                        Routes.HISTORY -> HistoryScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
+                        Routes.SETTINGS -> SettingsScreen(onOpenDonate = { showDonate = true })
+                    }
                 }
+                KookBottomBar(
+                    items = navItems,
+                    centerRoute = Routes.TUNER.name,
+                    selectedRoute = tab,
+                    onSelect = { route -> tab = route }
+                )
             }
-            KookBottomBar(
-                items = navItems,
-                centerRoute = Routes.TUNER.name,
-                selectedRoute = tab,
-                onSelect = { route -> tab = route }
-            )
+
+            // صفحهٔ پرداخت ریالی درون‌اپ دونیتو — لایهٔ تمام‌صفحه روی همه‌چیز
+            // in-app Donito (Rial) payment screen - full-screen overlay
+            if (showDonate) {
+                DonitoPaymentScreen(onClose = { showDonate = false })
+            }
         }
     }
 }
