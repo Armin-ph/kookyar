@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import com.kookyar.app.ui.components.KookMetronome
 import com.kookyar.app.ui.components.KookTuningFork
 import com.kookyar.app.ui.components.NavItem
 import com.kookyar.app.ui.components.SparkleField
+import com.kookyar.app.ui.screens.band.BandScreen
 import com.kookyar.app.ui.screens.donate.DonitoPaymentScreen
 import com.kookyar.app.ui.screens.ear.EarTrainingScreen
 import com.kookyar.app.ui.screens.history.HistoryScreen
@@ -41,7 +43,7 @@ import com.kookyar.app.ui.theme.KookTheme
 import com.kookyar.app.ui.theme.KookyarTheme
 import kotlinx.coroutines.launch
 
-enum class Routes { TUNER, METRONOME, INSTRUMENTS, EAR, HISTORY, SETTINGS }
+enum class Routes { TUNER, METRONOME, INSTRUMENTS, EAR, HISTORY, BAND, SETTINGS }
 
 @Composable
 fun KookyarApp() {
@@ -66,6 +68,7 @@ private fun AppRoot(themeMode: ThemeMode) {
             NavItem(Routes.EAR.name, s.tabEar, KookEar),
             NavItem(Routes.HISTORY.name, s.tabHistory, Icons.Rounded.ShowChart),
             NavItem(Routes.TUNER.name, s.tabTuner, KookTuningFork),
+            NavItem(Routes.BAND.name, s.tabBand, Icons.Rounded.Groups),
             NavItem(Routes.INSTRUMENTS.name, s.tabInstruments, KookGuitar),
             NavItem(Routes.METRONOME.name, s.tabMetronome, KookMetronome)
         )
@@ -90,9 +93,9 @@ private fun AppRoot(themeMode: ThemeMode) {
                             onOpenInstruments = { tab = Routes.INSTRUMENTS.name },
                             onCycleTheme = {
                                 val next = when (themeMode) {
-                                    ThemeMode.GLASS -> ThemeMode.PERSIAN
+                                    ThemeMode.LIGHT -> ThemeMode.PERSIAN
                                     ThemeMode.PERSIAN -> ThemeMode.NEON
-                                    ThemeMode.NEON -> ThemeMode.GLASS
+                                    ThemeMode.NEON -> ThemeMode.LIGHT
                                 }
                                 scope.launch { AppGraph.settingsStore.setTheme(next) }
                             },
@@ -105,6 +108,7 @@ private fun AppRoot(themeMode: ThemeMode) {
                         Routes.METRONOME -> MetronomeScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
                         Routes.INSTRUMENTS -> InstrumentsScreen(onDone = { tab = Routes.TUNER.name })
                         Routes.EAR -> EarTrainingScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
+                        Routes.BAND -> BandScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
                         Routes.HISTORY -> HistoryScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
                         Routes.SETTINGS -> SettingsScreen(onOpenDonate = { showDonate = true })
                     }

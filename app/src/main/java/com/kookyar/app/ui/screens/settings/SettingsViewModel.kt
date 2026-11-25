@@ -25,7 +25,7 @@ class SettingsViewModel : ViewModel() {
     sealed interface UpdateUi {
         data object Idle : UpdateUi
         data object Checking : UpdateUi
-        data class Available(val manifest: UpdateChecker.UpdateManifest) : UpdateUi
+        data class Available(val release: UpdateChecker.RemoteRelease) : UpdateUi
         data object UpToDate : UpdateUi
         data class Failed(val reason: FailReason) : UpdateUi
         data class Downloading(val progress: Int) : UpdateUi
@@ -36,7 +36,7 @@ class SettingsViewModel : ViewModel() {
         enum class FailReason {
             /** No/weak connectivity on the device. */
             NETWORK,
-            /** HTTP 404 — update.json is not hosted at the configured URL. */
+            /** HTTP 404 — no release found on the GitHub Releases endpoint. */
             NOT_FOUND,
             /** Any other HTTP error (5xx, 403, …). */
             SERVER
@@ -57,6 +57,10 @@ class SettingsViewModel : ViewModel() {
     fun setKeepScreenOn(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setKeepScreenOn(v) }
     fun setParticles(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setParticles(v) }
     fun setConfirmSound(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setConfirmSound(v) }
+    fun setVoiceCoach(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setVoiceCoach(v) }
+
+    /** null = still probing the device's Persian TTS engine. */
+    val voiceAvailable: StateFlow<Boolean?> get() = AppGraph.voiceCoach.available
     fun setSensitivity(v: Float) = viewModelScope.launch { AppGraph.settingsStore.setSensitivity(v) }
     fun setA4(v: Double) = viewModelScope.launch { AppGraph.settingsStore.setA4(v) }
     fun setLanguage(code: String) = viewModelScope.launch {
@@ -80,9 +84,9 @@ class SettingsViewModel : ViewModel() {
             val result = UpdateChecker.check()
             AppGraph.settingsStore.setLastUpdateCheck(System.currentTimeMillis())
             result.fold(
-                onSuccess = { manifest ->
+                onSuccess = { release ->
                     _update.value =
-                        if (UpdateChecker.isNewer(manifest)) UpdateUi.Available(manifest)
+                        if (UpdateChecker.isNewer(release)) UpdateUi.Available(release)
                         else UpdateUi.UpToDate
                 },
                 onFailure = { e ->
@@ -99,32 +103,32 @@ class SettingsViewModel : ViewModel() {
         }
     }
 
-    fun openBazaar(context: Context, manifest: UpdateChecker.UpdateManifest?) =
-        UpdateChecker.openBazaar(context, manifest?.markets?.bazaar)
+    fun openBazaar(context: Context) =
+        UpdateChecker.openBazaar(context)
 
-    fun openMyket(context: Context, manifest: UpdateChecker.UpdateManifest?) =
-        UpdateChecker.openMyket(context, manifest?.markets?.myket)
+    fun openMyket(context: Context) =
+        UpdateChecker.openMyket(context)
 
-    fun openGooglePlay(context: Context, manifest: UpdateChecker.UpdateManifest?) =
-        UpdateChecker.openGooglePlay(context, manifest?.markets?.googlePlay)
+    fun openGooglePlay(context: Context) =
+        UpdateChecker.openGooglePlay(context)
 
-    /** Downloads the APK (when the manifest exposes apk_url) then prepares install. */
-    fun downloadUpdate(context: Context, manifest: UpdateChecker.UpdateManifest) {
-        val url = manifest.apkUrl ?: return
+    /** Downloads the APK attached to the GitHub release, then prepares install. */
+    fun downloadUpdate(context: Context, release: UpdateChecker.RemoteRelease) {
+        val url = release.apkUrl ?: return
         _update.value = UpdateUi.Downloading(progress = 0)
         viewModelScope.launch {
             val file = UpdateChecker.downloadApk(
-                context, url, manifest.versionName
+                context, url, release.version
             ) { p -> _update.value = UpdateUi.Downloading(progress = p) }
             _update.value =
                 if (file != null) {
                     if (UpdateChecker.canInstall(context)) {
                         UpdateChecker.installApk(context, file)
-                        UpdateUi.ReadyToInstall(file, manifest.versionName)
+                        UpdateUi.ReadyToInstall(file, release.version)
                     } else {
                         // send the user to allow "install unknown apps" first
                         UpdateChecker.requestInstallPermission(context)
-                        UpdateUi.ReadyToInstall(file, manifest.versionName)
+                        UpdateUi.ReadyToInstall(file, release.version)
                     }
                 } else UpdateUi.DownloadFailed
         }

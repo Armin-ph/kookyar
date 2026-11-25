@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,11 +50,15 @@ class TunerViewModel : ViewModel() {
         val selectedString: Int? = null,
         val tunedStrings: Set<Int> = emptySet(),
         val burstKey: Int = 0,
-        val hint: String = ""
+        val hint: String = "",
+        val calibrating: Boolean = false,
+        /** null = idle; true = calibrated; false = failed (mic off). */
+        val calibrationResult: Boolean? = null
     )
 
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = TunerEngine(engineScope, ::onInTuneEdge)
+    private val voiceCoach = AppGraph.voiceCoach
 
     private val _ui = MutableStateFlow(TunerUiState())
     val ui: StateFlow<TunerUiState> = _ui.asStateFlow()
@@ -75,6 +80,7 @@ class TunerViewModel : ViewModel() {
             AppGraph.settingsStore.settings.collect { s ->
                 lang = s.language
                 engine.configure(s.a4, s.quarterTones, s.sensitivity)
+                voiceCoach.setEnabled(s.voiceCoach, s.language)
                 val inst = TuningsRepository.byId(s.instrumentId) ?: TuningsRepository.all[1]
                 val tuning = inst.tunings.firstOrNull { it.id == s.tuningId }
                     ?: TuningsRepository.defaultTuning(inst)
@@ -107,6 +113,21 @@ class TunerViewModel : ViewModel() {
     }
 
     fun stop() = engine.stop()
+
+    /**
+     * Room-noise calibration («کالیبراسیون محیط»): samples ~3 s of ambient
+     * sound while the user stays silent, then adapts the silence gate.
+     */
+    fun calibrateNoise() {
+        if (_ui.value.calibrating) return
+        _ui.update { it.copy(calibrating = true, calibrationResult = null) }
+        viewModelScope.launch {
+            val ok = engine.calibrateAmbient() != null
+            _ui.update { it.copy(calibrating = false, calibrationResult = ok) }
+            delay(3000)
+            _ui.update { if (it.calibrationResult != null) it.copy(calibrationResult = null) else it }
+        }
+    }
 
     fun selectInstrument(instrument: InstrumentDef) {
         viewModelScope.launch {
@@ -226,6 +247,19 @@ class TunerViewModel : ViewModel() {
             else -> strings.hintSharp
         }
 
+        // Persian voice coach — speaks the hint category with internal
+        // rate limiting (see VoiceCoach) so it stays pleasant
+        if (s.settings.voiceCoach) {
+            val hintKey = when {
+                !s.listening -> "mic_off"
+                s.frequency <= 0 -> "listening"
+                inTune -> "perfect"
+                cents < 0 -> "flat"
+                else -> "sharp"
+            }
+            voiceCoach.speak(hintKey, hint, lang)
+        }
+
         _ui.update {
             it.copy(
                 displayNote = note,
@@ -241,6 +275,7 @@ class TunerViewModel : ViewModel() {
     override fun onCleared() {
         engine.release()
         engineScope.cancel()
+        voiceCoach.stop()
         super.onCleared()
     }
 }

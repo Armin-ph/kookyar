@@ -86,7 +86,7 @@ fun BeatRing(
             val radius = size.minDimension / 2f - 18.dp.toPx()
             // dashed guide circle (like the web svg ring)
             drawCircle(
-                color = Color.White.copy(alpha = 0.10f),
+                color = palette.outline,
                 radius = radius,
                 style = Stroke(
                     width = 1.6.dp.toPx(),

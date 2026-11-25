@@ -211,13 +211,14 @@ fun ArcGauge(
 @Composable
 fun MiniGauge(
     modifier: Modifier = Modifier,
-    needleTint: Color = KookTheme.colors.gold
+    needleTint: Color = KookTheme.colors.gold,
+    trackColor: Color? = null
 ) {
     Canvas(modifier = modifier) {
         val stroke = size.minDimension * 0.09f
         val radius = size.minDimension / 2f - stroke
         drawArc(
-            color = Color.White.copy(alpha = 0.25f),
+            color = trackColor ?: Color.White.copy(alpha = 0.25f),
             startAngle = 150f,
             sweepAngle = 240f,
             useCenter = false,

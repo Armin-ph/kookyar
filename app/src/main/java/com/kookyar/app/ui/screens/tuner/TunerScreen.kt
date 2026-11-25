@@ -380,27 +380,64 @@ fun TunerScreen(
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(if (state.listening) palette.mint else palette.textDim.copy(alpha = 0.4f))
-                )
-                Spacer(Modifier.size(6.dp))
-                Text(
-                    if (state.listening) s.waveOn else s.waveOff,
-                    fontFamily = Vazirmatn,
-                    fontSize = 12.sp,
-                    color = palette.textDim
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (state.listening) palette.mint else palette.textDim.copy(alpha = 0.4f))
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(
+                        if (state.listening) s.waveOn else s.waveOff,
+                        fontFamily = Vazirmatn,
+                        fontSize = 12.sp,
+                        color = palette.textDim
+                    )
+                }
+                // smart noise filter: one-tap room calibration
+                if (state.calibrating) {
+                    Text(
+                        s.noiseCalibrating,
+                        fontFamily = Vazirmatn,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.cyan
+                    )
+                } else {
+                    StatusPill(
+                        text = s.noiseCalibrate,
+                        tint = palette.cyan,
+                        onClick = vm::calibrateNoise
+                    )
+                }
             }
             WaveTrace(
                 samples = state.waveform,
                 modifier = Modifier.fillMaxWidth(),
                 active = state.listening
             )
+            when (state.calibrationResult) {
+                true -> Text(
+                    s.noiseCalibrated,
+                    fontFamily = Vazirmatn,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mint,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                false -> Text(
+                    s.noiseCalibrateFail,
+                    fontFamily = Vazirmatn,
+                    fontSize = 11.sp,
+                    color = palette.coral,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                else -> {}
+            }
         }
 
         Spacer(Modifier.height(16.dp))

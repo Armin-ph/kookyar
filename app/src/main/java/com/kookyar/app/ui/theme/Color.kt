@@ -1,14 +1,21 @@
 package com.kookyar.app.ui.theme
 
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.kookyar.app.data.settings.ThemeMode
 
 /**
- * Extended palette: carries the brand accents and the glass surfaces that
+ * Extended palette: carries the brand accents and the surfaces that
  * Material's [ColorScheme] cannot express.
+ *
+ * Two extra fields keep decorative whites theme-aware:
+ *  - [bright]: the highest-contrast color on a card (pure white on the dark
+ *    themes, deep slate on the light theme) — used by hero text, ticks, dots.
+ *  - [sparkle]: particle/sparkle color that must stay visible on the page
+ *    background.
  */
 data class KookPalette(
     // material mapping
@@ -29,7 +36,7 @@ data class KookPalette(
     val gold: Color,
     val coral: Color,
 
-    // glass surfaces
+    // card surfaces
     val card: Color,
     val cardStrong: Color,
     val cardBorder: Color,
@@ -42,9 +49,29 @@ data class KookPalette(
     // decorative glow used behind the note display
     val glow: Color,
 
-    val isPersian: Boolean = false
+    val bright: Color = Color.White,
+    val sparkle: Color = Color.White,
+
+    val isPersian: Boolean = false,
+    val isLight: Boolean = false
 ) {
-    fun toScheme(): ColorScheme = darkColorScheme(
+    fun toScheme(): ColorScheme = if (isLight) lightColorScheme(
+        primary = primary,
+        onPrimary = onPrimary,
+        secondary = cyan,
+        onSecondary = Color.White,
+        tertiary = violet,
+        onTertiary = Color.White,
+        background = background,
+        onBackground = onBackground,
+        surface = surface,
+        onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = onSurfaceVariant,
+        outline = outline,
+        error = coral,
+        onError = Color.White
+    ) else darkColorScheme(
         primary = primary,
         onPrimary = onPrimary,
         secondary = cyan,
@@ -63,28 +90,36 @@ data class KookPalette(
     )
 }
 
-val GlassPalette = KookPalette(
-    primary = Color(0xFF34E1B5),
-    onPrimary = Color(0xFF04231A),
-    background = Color(0xFF070B14),
-    onBackground = Color(0xFFF2F6FA),
-    surface = Color(0xFF0C1220),
-    onSurface = Color(0xFFF2F6FA),
-    surfaceVariant = Color(0xFF131B2C),
-    onSurfaceVariant = Color(0xFF9AA7BA),
-    outline = Color(0x1AFFFFFF),
-    mint = Color(0xFF34E1B5),
-    cyan = Color(0xFF38C7E8),
-    violet = Color(0xFF9F8CFF),
-    gold = Color(0xFFE9B872),
-    coral = Color(0xFFFB7185),
-    card = Color(0x0DFFFFFF),
-    cardStrong = Color(0x14FFFFFF),
-    cardBorder = Color(0x1FFFFFFF),
-    textDim = Color(0xFF9AA7BA),
-    bgTop = Color(0xFF0A101E),
-    bgBottom = Color(0xFF05070D),
-    glow = Color(0xFF34E1B5)
+/**
+ * Light theme — white cards on a soft cool-gray gradient. Every accent is
+ * deepened so it stays readable on white, cards carry a visible border, and
+ * hero text/whites use [bright] (deep slate) instead of pure white.
+ */
+val LightPalette = KookPalette(
+    primary = Color(0xFF0D8F6C),
+    onPrimary = Color.White,
+    background = Color(0xFFF3F6FA),
+    onBackground = Color(0xFF131C2B),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF131C2B),
+    surfaceVariant = Color(0xFFE9EEF5),
+    onSurfaceVariant = Color(0xFF4E5E76),
+    outline = Color(0x1A182338),
+    mint = Color(0xFF0D8F6C),
+    cyan = Color(0xFF0B7FA6),
+    violet = Color(0xFF6C4FD8),
+    gold = Color(0xFFA8781C),
+    coral = Color(0xFFD6455F),
+    card = Color(0xFFFFFFFF),
+    cardStrong = Color(0xFFDCE4EF),
+    cardBorder = Color(0xFFD4DDE9),
+    textDim = Color(0xFF56677F),
+    bgTop = Color(0xFFF9FBFE),
+    bgBottom = Color(0xFFE9EEF6),
+    glow = Color(0xFF0D8F6C),
+    bright = Color(0xFF182338),
+    sparkle = Color(0xFF8FA3BF),
+    isLight = true
 )
 
 val PersianPalette = KookPalette(
@@ -137,9 +172,10 @@ val NeonPalette = KookPalette(
 )
 
 fun paletteFor(mode: ThemeMode): KookPalette = when (mode) {
-    ThemeMode.GLASS -> GlassPalette
+    ThemeMode.LIGHT -> LightPalette
     ThemeMode.PERSIAN -> PersianPalette
     ThemeMode.NEON -> NeonPalette
 }
 
-val LocalKookColors = staticCompositionLocalOf { GlassPalette }
+val LocalKookColors = staticCompositionLocalOf { LightPalette }
+

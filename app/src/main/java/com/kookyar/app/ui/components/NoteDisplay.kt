@@ -48,6 +48,7 @@ fun NoteHero(
     glowColor: Color = KookTheme.colors.glow,
     waves: Boolean = true
 ) {
+    val palette = KookTheme.colors
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (waves && active) {
             AmbientWave(modifier = Modifier.fillMaxSize())
@@ -96,7 +97,7 @@ fun NoteHero(
                         fontFamily = Vazirmatn,
                         fontWeight = FontWeight.Black,
                         fontSize = 72.sp,
-                        color = Color.White,
+                        color = palette.bright,
                         shadow = Shadow(glowColor.copy(alpha = 0.55f), blurRadius = 26f)
                     ),
                     modifier = Modifier.align(Alignment.Center)

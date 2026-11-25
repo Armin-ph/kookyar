@@ -3,10 +3,12 @@ package com.kookyar.app.core.audio
 import com.kookyar.app.core.music.MusicTheory
 import com.kookyar.app.core.music.NoteMatch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * Glues the recorder + pitch detector together and produces a smooth,
@@ -14,8 +16,12 @@ import kotlin.math.abs
  *
  * Readability pipeline (why the needle does NOT jitter and the note name
  * no longer flickers between several notes):
- *  1. NOISE GATE: post-gain RMS must clear SILENCE_RMS -> room noise,
- *     footsteps and far-away voices never reach the detector at all
+ *  1. NOISE GATE: post-gain RMS must clear an ADAPTIVE gate — the engine
+ *     continuously learns the room's noise floor from frames that never
+ *     pass detection (room noise, footsteps, far-away voices) and a manual
+ *     3-second calibration can raise it for very noisy rooms. The gate is
+ *     never learned from a played instrument, and drops back instantly when
+ *     the room gets quieter.
  *  2. microphone gain is clamped to a sane range -> no noise amplification
  *  3. ONSET CONFIRMATION: after silence, a note is only published after
  *     ONSET_FRAMES consecutive valid frames - a single noisy burst can no
@@ -68,6 +74,10 @@ class TunerEngine(
     private var pendingStep = Int.MIN_VALUE
     private var pendingCount = 0
 
+    // adaptive room-noise tracking (the "smart noise filter")
+    private var ambientRms = INITIAL_AMBIENT_RMS
+    private var calibBuffer: MutableList<Float>? = null
+
     // onset confirmation: consecutive valid frames after silence
     private var signalStreak = 0
 
@@ -110,6 +120,8 @@ class TunerEngine(
         pendingCount = 0
         signalStreak = 0
         wasInTune = false
+        ambientRms = INITIAL_AMBIENT_RMS
+        calibBuffer = null
     }
 
     /** Median of the last [MEDIAN_WINDOW] raw cents - robust against spikes. */
@@ -118,11 +130,47 @@ class TunerEngine(
         return sorted[sorted.size / 2]
     }
 
+    /**
+     * Current silence gate — adapts to the room (the "smart noise filter").
+     * Learned ONLY from frames that never pass detection, so a played
+     * instrument can never raise the gate.
+     */
+    private fun effectiveGate(): Float =
+        max(MIN_GATE_RMS, ambientRms * GATE_FACTOR)
+
+    /** Drops instantly to quieter noise, rises slowly toward louder rooms. */
+    private fun learnAmbient(rms: Float) {
+        val next = if (rms < ambientRms) rms
+        else ambientRms + (rms - ambientRms) * AMBIENT_RISE
+        ambientRms = next.coerceIn(MIN_AMBIENT_RMS, MAX_AMBIENT_RMS)
+    }
+
+    /**
+     * Room-noise calibration: samples ~[seconds] of ambient sound and sets
+     * the gate for a noisy environment. Returns the measured noise RMS, or
+     * null when the microphone is off. The user must stay silent.
+     */
+    suspend fun calibrateAmbient(seconds: Double = 3.0): Float? {
+        if (!recorder.isRunning) return null
+        val buffer = mutableListOf<Float>()
+        calibBuffer = buffer
+        delay((seconds * 1000).toLong())
+        calibBuffer = null
+        val samples = synchronized(buffer) { buffer.toList() }
+        if (samples.size < 20) return null
+        val median = samples.sorted()[samples.size / 2]
+        ambientRms = median.coerceIn(MIN_AMBIENT_RMS, MAX_AMBIENT_RMS)
+        return ambientRms
+    }
+
     private fun onFrame(frame: AudioRecorder.AudioFrame) {
         val gained = FloatArray(frame.samples.size) { i ->
             (frame.samples[i] * gain).coerceIn(-1f, 1f)
         }
         val rms = PitchDetector.rmsOf(gained)
+
+        // room-noise calibration capture (runs even during silence)
+        calibBuffer?.let { buffer -> synchronized(buffer) { buffer.add(rms) } }
 
         // live oscilloscope buffer (refreshed every frame, even during
         // silence, so the wave view reacts instantly like the web preview)
@@ -132,11 +180,13 @@ class TunerEngine(
             else FloatArray(SCOPE_POINTS) { i -> frame.samples[i * n / SCOPE_POINTS] }
         }
 
-        val result = if (rms < SILENCE_RMS) null else detector.detect(gained, PitchDetector.TARGET_RATE)
+        val gate = effectiveGate()
+        val result = if (rms < gate) null else detector.detect(gained, PitchDetector.TARGET_RATE)
 
         if (result == null || result.clarity < MIN_CLARITY) {
-            // frame is silence or not confident enough -> resets the onset
-            // streak so one ambient burst can never flash a note
+            // frame is silence or not confident enough -> learn the room
+            // noise so one ambient burst can never flash a note
+            learnAmbient(rms)
             signalStreak = 0
             pendingStep = Int.MIN_VALUE
             pendingCount = 0
@@ -226,9 +276,16 @@ class TunerEngine(
     }
 
     companion object {
-        /** Post-gain RMS floor (web gate: 0.008). Room noise on phone mics
-         *  sits around 0.002-0.006, a played instrument well above 0.02. */
-        private const val SILENCE_RMS = 0.010f
+        /** Adaptive noise gate — the engine continuously learns the room's
+         *  noise floor (only from frames that fail detection) and multiplies
+         *  it by GATE_FACTOR. A 3-second calibration raises the floor for
+         *  very noisy rooms; the hard floor keeps a silent room usable. */
+        private const val INITIAL_AMBIENT_RMS = 0.005f
+        private const val MIN_AMBIENT_RMS = 0.002f
+        private const val MAX_AMBIENT_RMS = 0.05f
+        private const val GATE_FACTOR = 2.4f
+        private const val AMBIENT_RISE = 0.006f
+        private const val MIN_GATE_RMS = 0.008f
 
         /** YIN clarity floor - real plucked strings score 0.85-0.98,
          *  ambient noise rarely passes 0.6. */

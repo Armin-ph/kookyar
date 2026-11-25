@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Payment
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -80,13 +81,14 @@ import com.kookyar.app.core.i18n.LocalAppLang
 import com.kookyar.app.core.i18n.LocalStrings
 import com.kookyar.app.data.settings.ThemeMode
 import com.kookyar.app.ui.components.GlassCard
+import com.kookyar.app.ui.components.IconChip
 import com.kookyar.app.ui.components.OrnamentDivider
 import com.kookyar.app.ui.components.SectionTitle
 import com.kookyar.app.ui.components.SelectChip
 import com.kookyar.app.ui.components.ToggleItem
 import com.kookyar.app.ui.components.ThemePreviewCard
 import com.kookyar.app.ui.screens.settings.SettingsViewModel.UpdateUi
-import com.kookyar.app.ui.theme.GlassPalette
+import com.kookyar.app.ui.theme.LightPalette
 import com.kookyar.app.ui.theme.KookTheme
 import com.kookyar.app.ui.theme.NeonPalette
 import com.kookyar.app.ui.theme.PersianPalette
@@ -101,6 +103,7 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
     val vm: SettingsViewModel = viewModel()
     val state by vm.settings.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
+    val voiceAvailable by vm.voiceAvailable.collectAsStateWithLifecycle()
     val palette = KookTheme.colors
     val s = LocalStrings.current
     val lang = LocalAppLang.current
@@ -234,6 +237,23 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
                     onCheckedChange = vm::setConfirmSound
                 )
                 ToggleItem(
+                    icon = Icons.Rounded.RecordVoiceOver,
+                    iconTint = palette.mint,
+                    title = s.voiceCoachTitle,
+                    subtitle = s.voiceCoachDesc,
+                    checked = state.voiceCoach,
+                    onCheckedChange = vm::setVoiceCoach
+                )
+                if (state.voiceCoach && voiceAvailable == false) {
+                    Text(
+                        s.voiceUnavailable,
+                        fontFamily = Vazirmatn,
+                        fontSize = 11.sp,
+                        color = palette.coral,
+                        modifier = Modifier.padding(start = 60.dp, bottom = 4.dp)
+                    )
+                }
+                ToggleItem(
                     icon = Icons.Rounded.LightMode,
                     iconTint = palette.gold,
                     title = s.keepScreenOnTitle,
@@ -303,13 +323,13 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ThemePreviewCard(
-                title = s.themeGlass,
-                subtitle = s.themeGlassDesc,
-                selected = state.theme == ThemeMode.GLASS,
-                accent = GlassPalette.primary,
-                bgTop = GlassPalette.bgTop,
-                bgBottom = GlassPalette.bgBottom,
-                onSelect = { vm.setTheme(ThemeMode.GLASS) },
+                title = s.themeLight,
+                subtitle = s.themeLightDesc,
+                selected = state.theme == ThemeMode.LIGHT,
+                accent = LightPalette.primary,
+                bgTop = LightPalette.bgTop,
+                bgBottom = LightPalette.bgBottom,
+                onSelect = { vm.setTheme(ThemeMode.LIGHT) },
                 modifier = Modifier.weight(1f)
             )
             ThemePreviewCard(
@@ -400,13 +420,13 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
                 is UpdateUi.Available -> {
                     Spacer(Modifier.height(12.dp))
                     UpdateAvailablePanel(
-                        versionName = u.manifest.versionName,
-                        items = u.manifest.changelogFor(lang.isFa),
-                        onBazaar = { vm.openBazaar(context, u.manifest) },
-                        onMyket = { vm.openMyket(context, u.manifest) },
-                        onPlay = { vm.openGooglePlay(context, u.manifest) },
-                        showApk = u.manifest.apkUrl != null,
-                        onDownloadApk = { vm.downloadUpdate(context, u.manifest) }
+                        versionName = u.release.version,
+                        items = u.release.notes,
+                        onBazaar = { vm.openBazaar(context) },
+                        onMyket = { vm.openMyket(context) },
+                        onPlay = { vm.openGooglePlay(context) },
+                        showApk = u.release.apkUrl != null,
+                        onDownloadApk = { vm.downloadUpdate(context, u.release) }
                     )
                 }
                 is UpdateUi.Downloading -> {
@@ -754,7 +774,8 @@ private fun UpdateAvailablePanel(
         }
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            items.take(5).forEach { item ->
+            // Full release-body changelog (the owner writes it once on GitHub)
+            items.forEach { item ->
                 Row(modifier = Modifier.padding(vertical = 2.dp)) {
                     Text("•  ", fontFamily = Vazirmatn, fontSize = 12.sp, color = palette.mint)
                     Text(
@@ -797,15 +818,3 @@ private fun UpdateAvailablePanel(
     }
 }
 
-@Composable
-private fun IconChip(icon: ImageVector, tint: Color) {
-    Box(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(tint.copy(alpha = 0.16f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(21.dp))
-    }
-}

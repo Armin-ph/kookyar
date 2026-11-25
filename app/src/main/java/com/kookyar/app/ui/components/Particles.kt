@@ -32,7 +32,7 @@ fun ParticleBurst(
     particleCount: Int = 46
 ) {
     val palette = KookTheme.colors
-    val colors = listOf(palette.mint, palette.cyan, palette.violet, palette.gold, Color.White)
+    val colors = listOf(palette.mint, palette.cyan, palette.violet, palette.gold, palette.sparkle)
     val progress = remember(burstKey) { Animatable(1f) }
 
     LaunchedEffect(burstKey) {
@@ -99,7 +99,7 @@ fun SparkleField(
             val base = 0.12f + rng.nextFloat() * 0.5f
             val tw = 0.5f + 0.5f * sin((time + i) * Math.PI).toFloat()
             drawCircle(
-                color = if (i % 5 == 0) palette.gold else Color.White,
+                color = if (i % 5 == 0) palette.gold else palette.sparkle,
                 radius = (0.8f + rng.nextFloat() * 1.6f),
                 center = Offset(x, y),
                 alpha = base * tw

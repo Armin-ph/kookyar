@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,10 +76,24 @@ fun ToggleItem(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = iconTint,
                 uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color.White.copy(alpha = 0.14f),
+                uncheckedTrackColor = palette.cardStrong,
                 uncheckedBorderColor = palette.cardBorder
             )
         )
+    }
+}
+
+/** Rounded colored icon chip used on every page's cards. */
+@Composable
+fun IconChip(icon: ImageVector, tint: Color) {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(tint.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -120,6 +135,9 @@ fun ThemePreviewCard(
     modifier: Modifier = Modifier
 ) {
     val palette = KookTheme.colors
+    // elements drawn on the PREVIEW's own background must contrast with it,
+    // not with the current theme's card
+    val onPreview = if (bgTop.luminance() > 0.5f) Color(0xFF3A4A63) else Color.White
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
@@ -144,7 +162,8 @@ fun ThemePreviewCard(
                 modifier = Modifier
                     .size(78.dp)
                     .align(Alignment.Center),
-                needleTint = accent
+                needleTint = accent,
+                trackColor = onPreview.copy(alpha = 0.25f)
             )
             Row(
                 modifier = Modifier
@@ -159,7 +178,7 @@ fun ThemePreviewCard(
                             .size(16.dp)
                             .clip(CircleShape)
                             .background(
-                                if (i == 2) accent else Color.White.copy(alpha = 0.25f)
+                                if (i == 2) accent else onPreview.copy(alpha = 0.25f)
                             )
                     )
                 }

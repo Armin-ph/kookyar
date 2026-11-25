@@ -17,22 +17,24 @@ import kotlinx.coroutines.flow.map
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "kookyar_settings")
 
 enum class ThemeMode(val faName: String) {
-    GLASS("تاریک شیشه‌ای"),
+    LIGHT("روشن"),
     PERSIAN("سنتی ایرانی"),
     NEON("نئون")
 }
 
 data class AppSettings(
-    val theme: ThemeMode = ThemeMode.GLASS,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     val a4: Double = 440.0,
     val haptics: Boolean = true,
     val quarterTones: Boolean = true,
     val keepScreenOn: Boolean = true,
     val particles: Boolean = true,
     val confirmSound: Boolean = true,
+    val voiceCoach: Boolean = true,
     val sensitivity: Float = 1.0f,
     val instrumentId: String = "guitar",
     val tuningId: String = "std",
+    val playerName: String = "",
     val language: AppLanguage = AppLanguage.FA,
     val lastUpdateCheck: Long = 0L
 )
@@ -48,25 +50,29 @@ class SettingsStore(private val context: Context) {
         val SCREEN = booleanPreferencesKey("keep_screen")
         val PARTICLES = booleanPreferencesKey("particles")
         val CONFIRM = booleanPreferencesKey("confirm_sound")
+        val VOICE = booleanPreferencesKey("voice_coach")
         val GAIN = floatPreferencesKey("sensitivity")
         val INSTRUMENT = stringPreferencesKey("instrument_id")
         val TUNING = stringPreferencesKey("tuning_id")
+        val PLAYER_NAME = stringPreferencesKey("player_name")
         val LANG = stringPreferencesKey("language")
         val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { p ->
         AppSettings(
-            theme = p[Keys.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.GLASS,
+            theme = p[Keys.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.LIGHT,
             a4 = p[Keys.A4] ?: 440.0,
             haptics = p[Keys.HAPTICS] ?: true,
             quarterTones = p[Keys.QUARTER] ?: true,
             keepScreenOn = p[Keys.SCREEN] ?: true,
             particles = p[Keys.PARTICLES] ?: true,
             confirmSound = p[Keys.CONFIRM] ?: true,
+            voiceCoach = p[Keys.VOICE] ?: true,
             sensitivity = p[Keys.GAIN] ?: 1.0f,
             instrumentId = p[Keys.INSTRUMENT] ?: "guitar",
             tuningId = p[Keys.TUNING] ?: "std",
+            playerName = p[Keys.PLAYER_NAME] ?: "",
             language = AppLanguage.fromCode(p[Keys.LANG]),
             lastUpdateCheck = p[Keys.LAST_UPDATE_CHECK] ?: 0L
         )
@@ -79,12 +85,14 @@ class SettingsStore(private val context: Context) {
     suspend fun setKeepScreenOn(value: Boolean) = edit { it[Keys.SCREEN] = value }
     suspend fun setParticles(value: Boolean) = edit { it[Keys.PARTICLES] = value }
     suspend fun setConfirmSound(value: Boolean) = edit { it[Keys.CONFIRM] = value }
+    suspend fun setVoiceCoach(value: Boolean) = edit { it[Keys.VOICE] = value }
     suspend fun setSensitivity(value: Float) = edit { it[Keys.GAIN] = value.coerceIn(0.5f, 3f) }
     suspend fun setInstrument(id: String, tuningId: String) = edit {
         it[Keys.INSTRUMENT] = id
         it[Keys.TUNING] = tuningId
     }
     suspend fun setLanguage(lang: AppLanguage) = edit { it[Keys.LANG] = lang.code }
+    suspend fun setPlayerName(value: String) = edit { it[Keys.PLAYER_NAME] = value.trim().take(40) }
     suspend fun setLastUpdateCheck(at: Long) = edit { it[Keys.LAST_UPDATE_CHECK] = at }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
