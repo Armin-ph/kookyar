@@ -147,7 +147,7 @@ fun TunerScreen(
             }
         }
 
-        // ---------- gauge hero (note + cents + hint live INSIDE the dial) ---------- //
+        // ---------- gauge hero (note name ABOVE the dial, dial stays clean) ---------- //
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (state.settings.particles) {
                 ParticleBurst(
@@ -155,14 +155,28 @@ fun TunerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            ArcGauge(
-                cents = state.displayCents,
-                active = state.listening && state.frequency > 0,
-                gaugeSize = 270.dp
-            ) {
-                val live = state.listening && state.frequency > 0
-                when {
-                    live && state.inTune -> {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    state.displayNote,
+                    fontFamily = Vazirmatn,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 34.sp,
+                    color = when {
+                        state.listening && state.frequency > 0 && state.inTune -> palette.mint
+                        state.listening && state.frequency > 0 -> palette.onBackground
+                        else -> palette.onBackground.copy(alpha = 0.45f)
+                    }
+                )
+                Spacer(Modifier.height(2.dp))
+                ArcGauge(
+                    cents = state.displayCents,
+                    active = state.listening && state.frequency > 0,
+                    gaugeSize = 280.dp
+                ) {
+                    // only the in-tune celebration lives inside the dial now —
+                    // the cents deviation is shown by the ruler right below
+                    val live = state.listening && state.frequency > 0
+                    if (live && state.inTune) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(
                                 modifier = Modifier
@@ -180,55 +194,6 @@ fun TunerScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 19.sp,
                                 color = palette.mint
-                            )
-                        }
-                    }
-                    live -> {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                state.displayNote,
-                                fontFamily = Vazirmatn,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 42.sp,
-                                color = palette.onBackground
-                            )
-                            Text(
-                                (if (state.displayCents >= 0) "+" else "\u2212") +
-                                    kotlin.math.abs(state.displayCents.coerceIn(-50.0, 50.0)).toNum(lang, 1) +
-                                    " ${s.centsUnit}",
-                                fontFamily = Vazirmatn,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = palette.textDim
-                            )
-                            Text(
-                                state.hint,
-                                fontFamily = Vazirmatn,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                color = palette.mint,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 30.dp)
-                            )
-                        }
-                    }
-                    else -> {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                state.displayNote,
-                                fontFamily = Vazirmatn,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 42.sp,
-                                color = palette.onBackground.copy(alpha = 0.45f)
-                            )
-                            Text(
-                                if (state.listening) s.hintListening else s.statusReady,
-                                fontFamily = Vazirmatn,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = palette.textDim,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 30.dp)
                             )
                         }
                     }
