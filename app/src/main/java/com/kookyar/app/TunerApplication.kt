@@ -13,7 +13,6 @@ object AppGraph {
     val settingsStore by lazy { com.kookyar.app.data.settings.SettingsStore(appContext) }
     val historyStore by lazy { com.kookyar.app.data.history.HistoryStore(appContext) }
     val metronomeStore by lazy { com.kookyar.app.data.history.MetronomeStore(appContext) }
-    val voiceCoach by lazy { com.kookyar.app.core.voice.VoiceCoach(appContext) }
 
     fun init(context: Context) {
         if (appContextRef == null) appContextRef = context.applicationContext

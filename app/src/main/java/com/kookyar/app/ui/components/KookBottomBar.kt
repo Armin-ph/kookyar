@@ -131,7 +131,9 @@ fun KookBottomBar(
                 fontFamily = Vazirmatn,
                 fontSize = 10.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = if (active) palette.primary else palette.textDim
+                color = if (active) palette.primary else palette.textDim,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -148,14 +150,16 @@ private fun NavButton(item: NavItem, active: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(item.icon, item.label, tint = tint, modifier = Modifier.size(23.dp))
         Text(
             item.label,
             style = MaterialTheme.typography.labelSmall,
-            color = tint
+            color = tint,
+            maxLines = 1,
+            softWrap = false
         )
         Box(
             modifier = Modifier

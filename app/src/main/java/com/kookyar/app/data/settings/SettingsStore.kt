@@ -30,7 +30,6 @@ data class AppSettings(
     val keepScreenOn: Boolean = true,
     val particles: Boolean = true,
     val confirmSound: Boolean = true,
-    val voiceCoach: Boolean = true,
     val sensitivity: Float = 1.0f,
     val instrumentId: String = "guitar",
     val tuningId: String = "std",
@@ -50,7 +49,6 @@ class SettingsStore(private val context: Context) {
         val SCREEN = booleanPreferencesKey("keep_screen")
         val PARTICLES = booleanPreferencesKey("particles")
         val CONFIRM = booleanPreferencesKey("confirm_sound")
-        val VOICE = booleanPreferencesKey("voice_coach")
         val GAIN = floatPreferencesKey("sensitivity")
         val INSTRUMENT = stringPreferencesKey("instrument_id")
         val TUNING = stringPreferencesKey("tuning_id")
@@ -68,7 +66,6 @@ class SettingsStore(private val context: Context) {
             keepScreenOn = p[Keys.SCREEN] ?: true,
             particles = p[Keys.PARTICLES] ?: true,
             confirmSound = p[Keys.CONFIRM] ?: true,
-            voiceCoach = p[Keys.VOICE] ?: true,
             sensitivity = p[Keys.GAIN] ?: 1.0f,
             instrumentId = p[Keys.INSTRUMENT] ?: "guitar",
             tuningId = p[Keys.TUNING] ?: "std",
@@ -85,7 +82,6 @@ class SettingsStore(private val context: Context) {
     suspend fun setKeepScreenOn(value: Boolean) = edit { it[Keys.SCREEN] = value }
     suspend fun setParticles(value: Boolean) = edit { it[Keys.PARTICLES] = value }
     suspend fun setConfirmSound(value: Boolean) = edit { it[Keys.CONFIRM] = value }
-    suspend fun setVoiceCoach(value: Boolean) = edit { it[Keys.VOICE] = value }
     suspend fun setSensitivity(value: Float) = edit { it[Keys.GAIN] = value.coerceIn(0.5f, 3f) }
     suspend fun setInstrument(id: String, tuningId: String) = edit {
         it[Keys.INSTRUMENT] = id

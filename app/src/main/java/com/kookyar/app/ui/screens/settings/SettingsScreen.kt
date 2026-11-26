@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Payment
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -103,7 +102,6 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
     val vm: SettingsViewModel = viewModel()
     val state by vm.settings.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
-    val voiceAvailable by vm.voiceAvailable.collectAsStateWithLifecycle()
     val palette = KookTheme.colors
     val s = LocalStrings.current
     val lang = LocalAppLang.current
@@ -236,23 +234,6 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
                     checked = state.confirmSound,
                     onCheckedChange = vm::setConfirmSound
                 )
-                ToggleItem(
-                    icon = Icons.Rounded.RecordVoiceOver,
-                    iconTint = palette.mint,
-                    title = s.voiceCoachTitle,
-                    subtitle = s.voiceCoachDesc,
-                    checked = state.voiceCoach,
-                    onCheckedChange = vm::setVoiceCoach
-                )
-                if (state.voiceCoach && voiceAvailable == false) {
-                    Text(
-                        s.voiceUnavailable,
-                        fontFamily = Vazirmatn,
-                        fontSize = 11.sp,
-                        color = palette.coral,
-                        modifier = Modifier.padding(start = 60.dp, bottom = 4.dp)
-                    )
-                }
                 ToggleItem(
                     icon = Icons.Rounded.LightMode,
                     iconTint = palette.gold,
@@ -611,15 +592,6 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
         }
 
         Spacer(Modifier.height(14.dp))
-
-        Text(
-            s.madeWithLove,
-            fontFamily = Vazirmatn,
-            fontSize = 12.sp,
-            color = palette.textDim
-        )
-
-        Spacer(Modifier.height(20.dp))
     }
 
     // پاپ‌آپ گرافیکی ولت‌های کریپتو — Crypto wallets popup

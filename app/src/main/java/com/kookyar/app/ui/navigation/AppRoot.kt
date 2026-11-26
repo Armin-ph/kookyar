@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -68,7 +67,6 @@ private fun AppRoot(themeMode: ThemeMode) {
             NavItem(Routes.EAR.name, s.tabEar, KookEar),
             NavItem(Routes.HISTORY.name, s.tabHistory, Icons.Rounded.ShowChart),
             NavItem(Routes.TUNER.name, s.tabTuner, KookTuningFork),
-            NavItem(Routes.BAND.name, s.tabBand, Icons.Rounded.Groups),
             NavItem(Routes.INSTRUMENTS.name, s.tabInstruments, KookGuitar),
             NavItem(Routes.METRONOME.name, s.tabMetronome, KookMetronome)
         )
@@ -91,6 +89,7 @@ private fun AppRoot(themeMode: ThemeMode) {
                         Routes.TUNER -> TunerScreen(
                             onOpenSettings = { tab = Routes.SETTINGS.name },
                             onOpenInstruments = { tab = Routes.INSTRUMENTS.name },
+                            onOpenBand = { tab = Routes.BAND.name },
                             onCycleTheme = {
                                 val next = when (themeMode) {
                                     ThemeMode.LIGHT -> ThemeMode.PERSIAN

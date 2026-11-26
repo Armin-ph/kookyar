@@ -57,10 +57,6 @@ class SettingsViewModel : ViewModel() {
     fun setKeepScreenOn(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setKeepScreenOn(v) }
     fun setParticles(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setParticles(v) }
     fun setConfirmSound(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setConfirmSound(v) }
-    fun setVoiceCoach(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setVoiceCoach(v) }
-
-    /** null = still probing the device's Persian TTS engine. */
-    val voiceAvailable: StateFlow<Boolean?> get() = AppGraph.voiceCoach.available
     fun setSensitivity(v: Float) = viewModelScope.launch { AppGraph.settingsStore.setSensitivity(v) }
     fun setA4(v: Double) = viewModelScope.launch { AppGraph.settingsStore.setA4(v) }
     fun setLanguage(code: String) = viewModelScope.launch {

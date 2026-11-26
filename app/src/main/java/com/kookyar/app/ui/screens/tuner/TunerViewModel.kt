@@ -58,7 +58,6 @@ class TunerViewModel : ViewModel() {
 
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = TunerEngine(engineScope, ::onInTuneEdge)
-    private val voiceCoach = AppGraph.voiceCoach
 
     private val _ui = MutableStateFlow(TunerUiState())
     val ui: StateFlow<TunerUiState> = _ui.asStateFlow()
@@ -80,7 +79,6 @@ class TunerViewModel : ViewModel() {
             AppGraph.settingsStore.settings.collect { s ->
                 lang = s.language
                 engine.configure(s.a4, s.quarterTones, s.sensitivity)
-                voiceCoach.setEnabled(s.voiceCoach, s.language)
                 val inst = TuningsRepository.byId(s.instrumentId) ?: TuningsRepository.all[1]
                 val tuning = inst.tunings.firstOrNull { it.id == s.tuningId }
                     ?: TuningsRepository.defaultTuning(inst)
@@ -247,19 +245,6 @@ class TunerViewModel : ViewModel() {
             else -> strings.hintSharp
         }
 
-        // Persian voice coach — speaks the hint category with internal
-        // rate limiting (see VoiceCoach) so it stays pleasant
-        if (s.settings.voiceCoach) {
-            val hintKey = when {
-                !s.listening -> "mic_off"
-                s.frequency <= 0 -> "listening"
-                inTune -> "perfect"
-                cents < 0 -> "flat"
-                else -> "sharp"
-            }
-            voiceCoach.speak(hintKey, hint, lang)
-        }
-
         _ui.update {
             it.copy(
                 displayNote = note,
@@ -275,7 +260,6 @@ class TunerViewModel : ViewModel() {
     override fun onCleared() {
         engine.release()
         engineScope.cancel()
-        voiceCoach.stop()
         super.onCleared()
     }
 }

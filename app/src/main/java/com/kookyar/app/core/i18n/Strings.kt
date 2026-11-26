@@ -40,7 +40,7 @@ class Strings(private val lang: AppLanguage) {
     val tabTuner get() = if (fa) "تیونر" else "Tuner"
     val tabMetronome get() = if (fa) "مترونوم" else "Metronome"
     val tabInstruments get() = if (fa) "سازها" else "Instruments"
-    val tabEar get() = if (fa) "تمرین گوش" else "Ear training"
+    val tabEar get() = if (fa) "تمرین گوش" else "Ear"
     val tabHistory get() = if (fa) "تاریخچه" else "History"
     val tabBand get() = if (fa) "گروه" else "Band"
 
@@ -104,12 +104,6 @@ class Strings(private val lang: AppLanguage) {
     val particlesDesc get() = if (fa) "جشن ذرات هنگام کوک دقیق" else "A particle celebration on perfect tuning"
     val confirmSoundTitle get() = if (fa) "صدای تأیید کوک" else "Tuned confirmation sound"
     val confirmSoundDesc get() = if (fa) "پس از کوک دقیق، نت به‌صورت ملایم پخش می‌شود" else "Softly plays the note once you are in tune"
-    val voiceCoachTitle get() = if (fa) "مربی صوتی فارسی" else "Persian voice coach"
-    val voiceCoachDesc get() = if (fa) "هنگام کوک با صدای فارسی راهنمایی می‌کند: عالی شد، یک‌کم شل‌تر و…" else "Speaks Persian guidance while tuning: perfect, a bit looser, ..."
-    val voiceUnavailable get() = if (fa)
-        "موتور گفتار فارسی روی این گوشی در دسترس نیست؛ از تنظیمات گوشی یا فروشگاه (مثل Google TTS) نصبش کن"
-    else
-        "No Persian speech engine on this device; install one (e.g. Google TTS)"
     val keepScreenOnTitle get() = if (fa) "روشن ماندن صفحه" else "Keep screen on"
     val keepScreenOnDesc get() = if (fa) "جلوگیری از خاموش‌شدن صفحه در حین کوک" else "Prevent the screen from sleeping while tuning"
     val refFreqTitle get() = if (fa) "فرکانس مرجع (لا / A4)" else "Reference frequency (A4)"
@@ -122,7 +116,6 @@ class Strings(private val lang: AppLanguage) {
     val themePersianDesc get() = if (fa) "اصیل • هنری • ایرانی" else "Authentic • Artistic • Persian"
     val themeNeon get() = if (fa) "نئون" else "Neon"
     val themeNeonDesc get() = if (fa) "پرجلوه • درخشان • شبانه" else "Vivid • Glowing • Night"
-    val madeWithLove get() = if (fa) "ساخته‌شده با ❤ برای موسیقی ایرانی" else "Made with ❤ for Persian music"
     val privacyNote get() = if (fa)
         "🔒 حریم خصوصی: هیچ صدایی ذخیره یا ارسال نمی‌شود؛ همه پردازش‌ها روی خود گوشی انجام می‌شود."
     else
