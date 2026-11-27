@@ -125,13 +125,15 @@ fun TunerScreen(
             IconButton(onClick = onOpenBand) {
                 Icon(Icons.Rounded.Groups, s.tabBand, tint = palette.textDim)
             }
-            Spacer(Modifier.weight(1f))
-            StatusPill(
-                text = "${s.instrumentWord}: ${state.instrument.localizedName(lang)} • ${state.tuning.localizedName(lang)}",
-                tint = palette.textDim,
-                onClick = onOpenInstruments
-            )
-            Spacer(Modifier.weight(1f))
+            // the instrument pill gets exactly the middle space and ellipsizes
+            // when long (English names) — side buttons can never be pushed out
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                StatusPill(
+                    text = "${s.instrumentWord}: ${state.instrument.localizedName(lang)} • ${state.tuning.localizedName(lang)}",
+                    tint = palette.textDim,
+                    onClick = onOpenInstruments
+                )
+            }
             // language switch - right next to the theme button
             IconButton(onClick = onToggleLanguage) {
                 Text(
@@ -160,7 +162,7 @@ fun TunerScreen(
                     state.displayNote,
                     fontFamily = Vazirmatn,
                     fontWeight = FontWeight.Black,
-                    fontSize = 34.sp,
+                    fontSize = 40.sp,
                     color = when {
                         state.listening && state.frequency > 0 && state.inTune -> palette.mint
                         state.listening && state.frequency > 0 -> palette.onBackground
@@ -171,7 +173,7 @@ fun TunerScreen(
                 ArcGauge(
                     cents = state.displayCents,
                     active = state.listening && state.frequency > 0,
-                    gaugeSize = 280.dp
+                    gaugeSize = 290.dp
                 ) {
                     // only the in-tune celebration lives inside the dial now —
                     // the cents deviation is shown by the ruler right below

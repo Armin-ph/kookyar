@@ -117,6 +117,14 @@ fun StatusPill(
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
-        Text(text, color = tint, fontSize = 12.sp, fontFamily = Vazirmatn)
+        Text(
+            text,
+            color = tint,
+            fontSize = 12.sp,
+            fontFamily = Vazirmatn,
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
     }
 }
