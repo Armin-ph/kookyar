@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Code
@@ -517,6 +518,15 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
                         title = s.aboutWebsite,
                         desc = s.aboutWebsiteDesc
                     ) { openExternal(context, AboutLinks.WEBSITE, s.linkComingSoon) }
+
+                    // گزارش مشکل — فرم باگ گیت‌هاب با اطلاعات خودکار دستگاه
+                    // Report bug — GitHub issue form pre-filled with device info
+                    AboutLinkRow(
+                        icon = Icons.Rounded.BugReport,
+                        tint = palette.coral,
+                        title = s.aboutReportBug,
+                        desc = s.aboutReportBugDesc
+                    ) { openExternal(context, AboutLinks.bugReportUrl(), s.linkComingSoon) }
 
                     // ---- donate / support ---- //
                     Box(

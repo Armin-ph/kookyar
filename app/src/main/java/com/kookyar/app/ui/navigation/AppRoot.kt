@@ -1,5 +1,6 @@
 package com.kookyar.app.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,13 @@ private fun AppRoot(themeMode: ThemeMode) {
     var tab by rememberSaveable { mutableStateOf(Routes.TUNER.name) }
     var showDonate by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    // System back: every section (Settings, Band, Instruments, …) returns to the
+    // tuner — the app's home screen — instead of leaving the app. On the tuner
+    // itself the handler is disabled, so the default behaviour (exit) is kept.
+    // The Donito overlay registers its own BackHandler later in the tree, which
+    // takes precedence while the payment page is open.
+    BackHandler(enabled = tab != Routes.TUNER.name) { tab = Routes.TUNER.name }
 
     val navItems = remember(lang) {
         listOf(

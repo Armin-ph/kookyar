@@ -138,6 +138,10 @@ class Strings(private val lang: AppLanguage) {
     val aboutTelegramDesc get() = if (fa) "اخبار و اعلان‌های نسخه‌های جدید" else "News and release updates"
     val aboutWebsite get() = if (fa) "وبسایت شخصی" else "Personal website"
     val aboutWebsiteDesc get() = if (fa) "صفحهٔ سازندهٔ کوک‌یار" else "Kookyar's developer page"
+    val aboutReportBug get() = if (fa) "گزارش مشکل" else "Report bug"
+    val aboutReportBugDesc get() =
+        if (fa) "فرم گزارش باگ در گیت‌هاب؛ اطلاعات دستگاه خودکار پر می‌شود"
+        else "GitHub bug form — device info auto-filled"
     val supportTitle get() = if (fa) "حمایت از کوک‌یار (دونیتو)" else "Support Kookyar (Donito)"
     val supportDesc get() = if (fa)
         "اگر کوک‌یار به کارت اومده، ازش حمایت کن ❤ هر دو روش ریالی و کریپتو"
