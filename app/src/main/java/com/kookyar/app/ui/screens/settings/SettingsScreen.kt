@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Payment
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
@@ -55,6 +56,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kookyar.app.BuildConfig
 import com.kookyar.app.core.about.AboutLinks
+import com.kookyar.app.core.updater.UpdateChecker
 import com.kookyar.app.ui.screens.donate.CryptoWalletsDialog
 import com.kookyar.app.core.i18n.AppLanguage
 import com.kookyar.app.core.i18n.LocalAppLang
@@ -99,7 +102,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
+fun SettingsScreen(
+    onOpenDonate: () -> Unit = {},
+    pendingUpdate: UpdateChecker.RemoteRelease? = null,
+    onPendingUpdateShown: () -> Unit = {}
+) {
     val vm: SettingsViewModel = viewModel()
     val state by vm.settings.collectAsStateWithLifecycle()
     val updateState by vm.update.collectAsStateWithLifecycle()
@@ -113,6 +120,14 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
     // leave no stale update state behind when the user leaves the page
     DisposableEffect(Unit) {
         onDispose { vm.resetUpdateState() }
+    }
+
+    // the launch-check banner hands its release over once, then it clears
+    LaunchedEffect(pendingUpdate) {
+        if (pendingUpdate != null) {
+            vm.showUpdate(pendingUpdate)
+            onPendingUpdateShown()
+        }
     }
 
     Column(
@@ -380,6 +395,17 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
                 }
             }
 
+            // ---- silent launch check (Settings → auto update toggle) ---- //
+            Spacer(Modifier.height(4.dp))
+            ToggleItem(
+                icon = Icons.Rounded.Refresh,
+                iconTint = palette.cyan,
+                title = s.autoUpdateTitle,
+                subtitle = s.autoUpdateDesc,
+                checked = state.autoUpdateCheck,
+                onCheckedChange = vm::setAutoUpdateCheck
+            )
+
             // ---- status / available update panel ---- //
             when (val u = updateState) {
                 is UpdateUi.Checking -> {
@@ -404,9 +430,6 @@ fun SettingsScreen(onOpenDonate: () -> Unit = {}) {
                     UpdateAvailablePanel(
                         versionName = u.release.version,
                         items = u.release.notes,
-                        onBazaar = { vm.openBazaar(context) },
-                        onMyket = { vm.openMyket(context) },
-                        onPlay = { vm.openGooglePlay(context) },
                         showApk = u.release.apkUrl != null,
                         onDownloadApk = { vm.downloadUpdate(context, u.release) }
                     )
@@ -726,9 +749,6 @@ private fun DonateButton(
 private fun UpdateAvailablePanel(
     versionName: String,
     items: List<String>,
-    onBazaar: () -> Unit,
-    onMyket: () -> Unit,
-    onPlay: () -> Unit,
     showApk: Boolean,
     onDownloadApk: () -> Unit
 ) {
@@ -768,19 +788,6 @@ private fun UpdateAvailablePanel(
                     )
                 }
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            s.updateMarkets,
-            fontFamily = Vazirmatn,
-            fontSize = 11.sp,
-            color = palette.textDim
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SelectChip(s.marketBazaar, selected = false, onClick = onBazaar)
-            SelectChip(s.marketMyket, selected = false, onClick = onMyket)
-            SelectChip(s.marketPlay, selected = false, onClick = onPlay)
         }
         if (showApk) {
             Spacer(Modifier.height(10.dp))

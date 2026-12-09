@@ -1,43 +1,55 @@
 package com.kookyar.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kookyar.app.ui.theme.KookPalette
 import com.kookyar.app.ui.theme.KookTheme
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Web-preview parity gauge (the «آمپر»): a ±135° dial carrying ALL the
- * details of the reference design -
- *  - 28 decorative outer segments
- *  - dim base track + violet near zones (±20c) + mint hot zone (±5c)
- *  - animated gradient progress arc with a soft glow pass
- *  - 21 ticks (every 5 cents, major every 10)
- *  - thin needle with a glowing mint tip + hub
- *  - a [center] slot for the cents readout / status content.
+ * The main tuner dial («آمپر») — redesigned 2026-12 to the premium,
+ * futuristic reference look:
  *
- * The needle angle is ANIMATED with a ~340 ms critically-damped tween
- * (matching the web transition) so raw ~21 Hz readings glide into place.
+ *  - a full 270° circular band with a 90° gap at the bottom (the same
+ *    ±50-cent scale as before: 270° of arc = 100 cents)
+ *  - a violet → blue → mint gradient painted straight into the band, with a
+ *    soft outer glow pass for depth
+ *  - a clearly highlighted ±3-cent «in tune» window at 12 o'clock (glowing
+ *    rounded segment + soft halo)
+ *  - fine ticks every 5 cents (major every 10) outside the band
+ *  - a needle with a glowing tip bubble whose colour follows the deviation:
+ *    teal = in tune, cyan → violet → coral as it drifts further out
+ *  - a recessed centre disc with concentric rims; [center] content sits on it
+ *  - a faint ambient halo + hairline orbit for the glassy 3-D feel
+ *
+ * Only the visuals changed: the inputs/outputs ([cents], [active],
+ * [gaugeSize], [center]) and the exact cents→angle mapping are the same as
+ * the previous implementation, so the tuner logic is untouched.
+ *
+ * The needle angle is ANIMATED with a ~340 ms critically-damped tween so raw
+ * ~21 Hz readings glide into place instead of jumping.
  */
 @Composable
 fun ArcGauge(
@@ -56,156 +68,243 @@ fun ArcGauge(
         label = "needleDeg"
     )
 
-    Box(modifier = modifier.size(gaugeSize), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            // the web viewBox is 300x240 - every web px scales by [u]
-            val u = min(size.width / 300f, size.height / 240f)
-            val cx = size.width / 2f
-            val cy = size.height * 0.615f
-            val rArc = RADIUS * u
-            val accent = palette.mint      // web --accent
-            val accent2 = palette.violet   // web --accent-2
-            val accent3 = palette.mint     // web --accent-3
-            val dim = palette.cardBorder   // web --gauge-dim
-            val muted = palette.textDim
-            val needleColor = palette.onBackground
+    val tint by animateColorAsState(
+        targetValue = deviationTint(abs(clamped), palette, active),
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "needleTint"
+    )
 
-            fun polar(r: Float, deg: Float): Offset {
+    val inTune = active && abs(clamped) <= MusicTheoryInTuneCents
+
+    Box(
+        modifier = modifier.size(width = gaugeSize, height = gaugeSize * GAUGE_HEIGHT_RATIO),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val s = min(size.width, size.height)
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+
+            val bandR = s * 0.355f   // radius of the coloured band
+            val bandW = s * 0.052f   // band thickness
+            val discR = s * 0.195f   // recessed centre disc
+            val needleR0 = s * 0.215f
+            val needleR1 = bandR
+
+            fun polar(deg: Float, r: Float): Offset {
                 val rad = Math.toRadians(deg.toDouble())
                 return Offset((cx + r * sin(rad)).toFloat(), (cy - r * cos(rad)).toFloat())
             }
 
-            fun arcPath(r: Float, a0: Float, a1: Float): Path = Path().apply {
-                arcTo(
-                    rect = Rect(cx - r, cy - r, cx + r, cy + r),
-                    startAngleDegrees = a0 - 90f, // web angles start at 12 o'clock
-                    sweepAngleDegrees = a1 - a0,
-                    forceMoveTo = true
+            fun bandArc(color: Color, width: Float, alpha: Float = 1f) {
+                drawArc(
+                    color = color.copy(alpha = alpha),
+                    startAngle = 135f,          // bottom-left …
+                    sweepAngle = SWEEP_DEG,     // … through the top …
+                    useCenter = false,          // … to bottom-right
+                    topLeft = Offset(cx - bandR, cy - bandR),
+                    size = Size(bandR * 2f, bandR * 2f),
+                    style = Stroke(width = width, cap = StrokeCap.Butt)
                 )
             }
 
-            // 1) decorative outer segments
-            for (i in 0 until 28) {
-                val a = -SPAN_DEG + i * (SPAN_DEG * 2f / 27f)
-                drawLine(
-                    color = dim,
-                    start = polar(OUTER_R * u, a - 2.2f),
-                    end = polar(OUTER_R * u, a + 2.2f),
-                    strokeWidth = 2.4f * u,
-                    cap = StrokeCap.Round,
-                    alpha = 0.55f
-                )
-            }
-
-            // 2) base track
-            drawPath(
-                path = arcPath(rArc, -SPAN_DEG, SPAN_DEG),
-                color = dim,
-                style = Stroke(width = 13f * u, cap = StrokeCap.Round),
-                alpha = 0.9f
+            // 0) ambient halo — a soft glow that follows the needle colour
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(tint.copy(alpha = if (inTune) 0.16f else 0.09f), Color.Transparent),
+                    center = Offset(cx, cy),
+                    radius = s * 0.50f
+                ),
+                radius = s * 0.50f,
+                center = Offset(cx, cy)
             )
 
-            // 3) near zones (±20 cents)
-            val nearZones = listOf(-54f to -13.5f, 13.5f to 54f)
-            for ((a0, a1) in nearZones) {
-                drawPath(
-                    path = arcPath(rArc, a0, a1),
-                    color = accent2,
-                    style = Stroke(width = 13f * u, cap = StrokeCap.Round),
-                    alpha = 0.3f
-                )
-            }
-
-            // 4) hot zone (±5 cents)
-            drawPath(
-                path = arcPath(rArc, -13.5f, 13.5f),
-                color = accent,
-                style = Stroke(width = 13f * u, cap = StrokeCap.Round),
-                alpha = 0.85f
+            // 1) hairline orbit around the whole dial (depth / glass feel)
+            drawCircle(
+                color = palette.cardBorder.copy(alpha = 0.32f),
+                radius = s * 0.475f,
+                center = Offset(cx, cy),
+                style = Stroke(width = s * 0.0035f)
             )
 
-            // 5) progress arc with glow (only while listening)
+            // 2) recessed groove behind the band
+            bandArc(palette.cardStrong, bandW * 1.45f, 0.55f)
+            bandArc(palette.card, bandW * 1.18f, 0.35f)
+
+            // 3) coloured band: soft wide glow pass + crisp band
+            drawArc(
+                brush = arcBrush(cx, cy, palette, alpha = 0.30f),
+                startAngle = 135f,
+                sweepAngle = SWEEP_DEG,
+                useCenter = false,
+                topLeft = Offset(cx - bandR, cy - bandR),
+                size = Size(bandR * 2f, bandR * 2f),
+                style = Stroke(width = bandW * 2.05f, cap = StrokeCap.Butt)
+            )
+            drawArc(
+                brush = arcBrush(cx, cy, palette, alpha = 1f),
+                startAngle = 135f,
+                sweepAngle = SWEEP_DEG,
+                useCenter = false,
+                topLeft = Offset(cx - bandR, cy - bandR),
+                size = Size(bandR * 2f, bandR * 2f),
+                style = Stroke(width = bandW, cap = StrokeCap.Butt)
+            )
+            // rounded end caps (violet on the left, teal on the right)
+            drawCircle(palette.violet, bandW / 2f, polar(-SPAN_DEG, bandR))
+            drawCircle(palette.mint, bandW / 2f, polar(SPAN_DEG, bandR))
+
+            // 4) the «in tune» window at 12 o'clock (±3 cents)
             if (active) {
-                val progressGrad = Brush.horizontalGradient(
-                    listOf(accent2, accent, accent3),
-                    startX = cx - rArc,
-                    endX = cx + rArc
+                val win = (MusicTheoryInTuneCents / 50.0 * SPAN_DEG).toFloat()
+                val start = -90f - win
+                drawArc(
+                    color = palette.mint.copy(alpha = 0.12f),
+                    startAngle = start,
+                    sweepAngle = win * 2f,
+                    useCenter = false,
+                    topLeft = Offset(cx - bandR, cy - bandR),
+                    size = Size(bandR * 2f, bandR * 2f),
+                    style = Stroke(width = bandW * 1.90f, cap = StrokeCap.Round)
                 )
-                drawPath(
-                    path = arcPath(rArc, -SPAN_DEG, needleDeg),
-                    brush = progressGrad,
-                    style = Stroke(width = 19f * u, cap = StrokeCap.Round),
-                    alpha = 0.16f
-                )
-                drawPath(
-                    path = arcPath(rArc, -SPAN_DEG, needleDeg),
-                    brush = progressGrad,
-                    style = Stroke(width = 13f * u, cap = StrokeCap.Round)
+                drawArc(
+                    color = palette.mint.copy(alpha = if (inTune) 1f else 0.85f),
+                    startAngle = start,
+                    sweepAngle = win * 2f,
+                    useCenter = false,
+                    topLeft = Offset(cx - bandR, cy - bandR),
+                    size = Size(bandR * 2f, bandR * 2f),
+                    style = Stroke(width = bandW * 0.42f, cap = StrokeCap.Round)
                 )
             }
 
-            // 6) ticks: every 5 cents, major every 10
+            // 5) measurement ticks: minor every 5 cents, major every 10
             var c = -50
             while (c <= 50) {
                 val deg = (c / 50f) * SPAN_DEG
                 val major = c % 10 == 0
+                val r0 = bandR + bandW * 0.78f
+                val r1 = r0 + bandW * (if (major) 0.95f else 0.55f)
                 drawLine(
-                    color = muted,
-                    start = polar(rArc - 12f * u, deg),
-                    end = polar(rArc - (if (major) 20f else 17f) * u, deg),
-                    strokeWidth = (if (major) 2f else 1f) * u,
-                    cap = StrokeCap.Round,
-                    alpha = if (major) 0.7f else 0.35f
+                    color = if (major) palette.onBackground.copy(alpha = 0.55f)
+                    else palette.textDim.copy(alpha = 0.38f),
+                    start = polar(deg, r0),
+                    end = polar(deg, r1),
+                    strokeWidth = if (major) s * 0.0055f else s * 0.0032f,
+                    cap = StrokeCap.Round
                 )
                 c += 5
             }
 
-            // 7) needle: thin line + glowing mint tip
-            drawLine(
-                color = needleColor,
-                start = polar(34f * u, needleDeg),
-                end = polar(92f * u, needleDeg),
-                strokeWidth = 3.6f * u,
-                cap = StrokeCap.Round
-            )
-            drawCircle(
-                color = accent.copy(alpha = 0.25f),
-                radius = 9f * u,
-                center = polar(92f * u, needleDeg)
-            )
-            drawCircle(color = accent, radius = 5f * u, center = polar(92f * u, needleDeg))
-
-            // 8) hub
+            // 6) recessed centre disc (the [center] slot sits on it)
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(palette.cardStrong, palette.card),
+                    colors = listOf(
+                        palette.cardStrong.copy(alpha = 0.85f),
+                        palette.card.copy(alpha = 0.35f)
+                    ),
                     center = Offset(cx, cy),
-                    radius = 9f * u
+                    radius = discR
                 ),
-                radius = 9f * u,
+                radius = discR,
                 center = Offset(cx, cy)
             )
             drawCircle(
-                color = palette.cardBorder,
-                radius = 9f * u,
+                color = palette.cardBorder.copy(alpha = 0.55f),
+                radius = discR,
                 center = Offset(cx, cy),
-                style = Stroke(width = 1.5f * u)
+                style = Stroke(width = s * 0.004f)
+            )
+            drawCircle(
+                color = palette.cardBorder.copy(alpha = 0.22f),
+                radius = discR * 0.83f,
+                center = Offset(cx, cy),
+                style = Stroke(width = s * 0.0025f)
+            )
+
+            // 7) needle: glowing tip bubble + gradient stem
+            val tip = polar(needleDeg, needleR1)
+            val base = polar(needleDeg, needleR0)
+
+            // halo around the pivot ring (keeps the short stem intentional)
+            drawCircle(
+                color = tint.copy(alpha = 0.10f),
+                radius = s * 0.030f,
+                center = base
+            )
+            // soft glow behind the tip
+            drawCircle(color = tint.copy(alpha = 0.10f), radius = s * 0.072f, center = tip)
+            drawCircle(color = tint.copy(alpha = 0.20f), radius = s * 0.042f, center = tip)
+            // stem grows out of the centre ring toward the band
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(tint.copy(alpha = 0.20f), tint),
+                    start = base,
+                    end = tip
+                ),
+                start = base,
+                end = tip,
+                strokeWidth = s * 0.012f,
+                cap = StrokeCap.Round
+            )
+            // tip bubble sitting on the band
+            drawCircle(color = palette.card, radius = s * 0.021f, center = tip)
+            drawCircle(color = tint, radius = s * 0.0135f, center = tip)
+            drawCircle(
+                color = Color.White.copy(alpha = 0.85f),
+                radius = s * 0.005f,
+                center = tip
             )
         }
 
-        // center readout (cents / status) - same proportions as the web:
-        // content area = top 30% .. bottom 12% of the box, centered
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(gaugeSize)
-                .padding(top = gaugeSize * 0.30f, bottom = gaugeSize * 0.12f),
-            contentAlignment = Alignment.Center
-        ) {
+        // centre readout (cents / status / celebration) — same slot as before
+        Box(modifier = Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
             center()
         }
     }
 }
+
+/**
+ * Needle tint by deviation: teal when in tune, then cyan → violet → coral
+ * as the note drifts further away. Muted when the mic is not listening.
+ */
+private fun deviationTint(dev: Double, p: KookPalette, active: Boolean): Color {
+    if (!active) return p.textDim
+    return when {
+        dev <= MusicTheoryInTuneCents -> p.mint
+        dev <= 12.0 -> lerp(p.mint, p.cyan, ((dev - MusicTheoryInTuneCents) / (12.0 - MusicTheoryInTuneCents)).toFloat())
+        dev <= 30.0 -> lerp(p.cyan, p.violet, ((dev - 12.0) / 18.0).toFloat())
+        else -> lerp(p.violet, p.coral, ((dev - 30.0) / 20.0).toFloat().coerceIn(0f, 1f))
+    }
+}
+
+/**
+ * The band gradient, expressed in sweep-gradient stops. Compose's sweep
+ * gradient starts at 3 o'clock (0°) and runs clockwise, while the arc runs
+ * from 135° (bottom-left) through the top (270°) to 45° (bottom-right) — so
+ * the visible range is 0.375 → 1.0 → 0.125 of the gradient. The colours keep
+ * the same value on both sides of the 0/1 seam so the join is invisible.
+ *
+ *  - 0.375 bottom-left → violet
+ *  - 0.50  left        → violet/blue
+ *  - 0.62  top-left    → cyan
+ *  - 0.75  top         → mint (teal, right at the in-tune window)
+ *  - 0.88  top-right   → cyan
+ *  - 1.00  right       → mint  (continues into 0.0 at the seam)
+ *  - 0.125 bottom-right→ mint (soft teal end cap)
+ */
+private fun arcBrush(cx: Float, cy: Float, p: KookPalette, alpha: Float): Brush =
+    Brush.sweepGradient(
+        0.000f to p.mint.copy(alpha = alpha),
+        0.125f to p.mint.copy(alpha = alpha),
+        0.375f to p.violet.copy(alpha = alpha),
+        0.500f to lerp(p.violet, p.cyan, 0.50f).copy(alpha = alpha),
+        0.620f to p.cyan.copy(alpha = alpha),
+        0.750f to p.mint.copy(alpha = alpha),
+        0.880f to p.cyan.copy(alpha = alpha),
+        1.000f to p.mint.copy(alpha = alpha),
+        center = Offset(cx, cy)
+    )
 
 /** Compact circular dial used inside the theme preview cards. */
 @Composable
@@ -249,11 +348,14 @@ fun MiniGauge(
     }
 }
 
-/** Total needle sweep in degrees (web SPAN constant). */
+/** Total needle sweep in degrees (±50 cents); unchanged scale. */
 private const val SPAN_DEG = 135f
 
-/** Arc radius in web viewBox units. */
-private const val RADIUS = 108f
+/** Arc sweep of the band: 270° with a 90° gap at the bottom. */
+private const val SWEEP_DEG = 270f
 
-/** Decorative outer segments radius in web viewBox units. */
-private const val OUTER_R = 132f
+/** Canvas height / width ratio — keeps the dial 1:1 without wasting layout. */
+private const val GAUGE_HEIGHT_RATIO = 0.88f
+
+/** The tuner's in-tune tolerance (2-3 cents), mirrored for the visuals only. */
+private const val MusicTheoryInTuneCents = 3.0

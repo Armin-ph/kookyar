@@ -128,13 +128,32 @@ object TuningsRepository {
             )
         ),
         InstrumentDef(
-            id = "ukulele", faName = "یوکلیلی", enName = "Ukulele",
-            emoji = "🪕", family = InstrumentFamily.WESTERN,
+            id = "cello", faName = "ویولنسل", enName = "Cello",
+            emoji = "🎻", family = InstrumentFamily.WESTERN,
             tunings = listOf(
                 TuningDef(
-                    "std", "استاندارد سل – دو – می – لا", "G–C–E–A",
-                    listOf(s(14, 4), s(0, 4), s(8, 4), s(18, 4))
+                    "std", "استاندارد دو – سل – ر – لا", "C–G–D–A",
+                    listOf(s(0, 2), s(14, 2), s(4, 3), s(18, 3))
                 )
+            )
+        ),
+        InstrumentDef(
+            id = "flute", faName = "فلوت", enName = "Flute",
+            emoji = "🎵", family = InstrumentFamily.WESTERN,
+            tunings = listOf(
+                TuningDef("c4", "دو ۴", "C4", listOf(s(0, 4))),
+                TuningDef("a4", "لا ۴", "A4", listOf(s(18, 4)))
+            )
+        ),
+        InstrumentDef(
+            id = "clarinet", faName = "کلارینت", enName = "Clarinet",
+            emoji = "🎶", family = InstrumentFamily.WESTERN,
+            tunings = listOf(
+                // Bb clarinet is a transposing instrument: these are the
+                // concert pitches the player produces (written C4 / G4).
+                // The app names every step with sharps, so concert Bb is «لا دیز».
+                TuningDef("bb3", "لا دیز ۳", "A♯3", listOf(s(20, 3))),
+                TuningDef("f4", "فا ۴", "F4", listOf(s(10, 4)))
             )
         ),
         InstrumentDef(

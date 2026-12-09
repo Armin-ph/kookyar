@@ -58,6 +58,7 @@ class SettingsViewModel : ViewModel() {
     fun setParticles(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setParticles(v) }
     fun setConfirmSound(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setConfirmSound(v) }
     fun setSensitivity(v: Float) = viewModelScope.launch { AppGraph.settingsStore.setSensitivity(v) }
+    fun setAutoUpdateCheck(v: Boolean) = viewModelScope.launch { AppGraph.settingsStore.setAutoUpdateCheck(v) }
     fun setA4(v: Double) = viewModelScope.launch { AppGraph.settingsStore.setA4(v) }
     fun setLanguage(code: String) = viewModelScope.launch {
         AppGraph.settingsStore.setLanguage(com.kookyar.app.core.i18n.AppLanguage.fromCode(code))
@@ -71,6 +72,14 @@ class SettingsViewModel : ViewModel() {
 
     fun resetUpdateState() {
         if (_update.value !is UpdateUi.Downloading) _update.value = UpdateUi.Idle
+    }
+
+    /**
+     * Shows the panel for a release the launch check already found — used
+     * when the user taps «مشاهده» on the update banner.
+     */
+    fun showUpdate(release: UpdateChecker.RemoteRelease) {
+        _update.value = UpdateUi.Available(release)
     }
 
     fun checkForUpdate() {

@@ -59,7 +59,9 @@ private fun imageFor(id: String): Int? = when (id) {
     "santur" -> R.drawable.inst_santur
     "kamancheh" -> R.drawable.inst_kamancheh
     "violin" -> R.drawable.inst_violin
-    "ukulele" -> R.drawable.inst_ukulele
+    "cello" -> R.drawable.inst_cello
+    "flute" -> R.drawable.inst_flute
+    "clarinet" -> R.drawable.inst_clarinet
     "piano" -> R.drawable.inst_piano
     else -> null // chromatic → tuning-fork artwork like the web
 }

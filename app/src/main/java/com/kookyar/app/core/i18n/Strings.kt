@@ -182,10 +182,12 @@ class Strings(private val lang: AppLanguage) {
     val updateServerError get() = if (fa) "سرور به‌روزرسانی پاسخ نداد؛ کمی بعد دوباره امتحان کن" else "Update server didn't respond; try again later"
     val newVersion get() = if (fa) "نسخه جدید" else "New version"
     val available get() = if (fa) "موجود است" else "available"
-    val updateMarkets get() = if (fa) "از مارکت به‌روزرسانی کن:" else "Update from a store:"
-    val marketBazaar get() = "کافه‌بازار"
-    val marketMyket get() = "مایکت"
-    val marketPlay get() = "Google Play"
+    val autoUpdateTitle get() = if (fa) "بررسی خودکار به‌روزرسانی" else "Check for updates automatically"
+    val autoUpdateDesc get() = if (fa)
+        "هنگام باز کردن برنامه نسخهٔ جدید را چک می‌کند و اطلاع می‌دهد"
+    else
+        "Checks for a new version on launch and lets you know"
+    val viewAction get() = if (fa) "مشاهده" else "View"
     val downloadApk get() = if (fa) "دریافت فایل نصبی" else "Download APK"
     val downloading get() = if (fa) "در حال دریافت…" else "Downloading…"
     val readyToInstall get() = if (fa) "دریافت شد — نصب کن" else "Downloaded — install"

@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.kookyar.app.core.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "kookyar_settings")
@@ -35,7 +36,9 @@ data class AppSettings(
     val tuningId: String = "std",
     val playerName: String = "",
     val language: AppLanguage = AppLanguage.FA,
-    val lastUpdateCheck: Long = 0L
+    val lastUpdateCheck: Long = 0L,
+    /** Silent update check on app launch (behind the settings toggle). */
+    val autoUpdateCheck: Boolean = true
 )
 
 /** Persistent app settings backed by Jetpack DataStore. */
@@ -55,6 +58,7 @@ class SettingsStore(private val context: Context) {
         val PLAYER_NAME = stringPreferencesKey("player_name")
         val LANG = stringPreferencesKey("language")
         val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+        val AUTO_UPDATE = booleanPreferencesKey("auto_update_check")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { p ->
@@ -71,7 +75,8 @@ class SettingsStore(private val context: Context) {
             tuningId = p[Keys.TUNING] ?: "std",
             playerName = p[Keys.PLAYER_NAME] ?: "",
             language = AppLanguage.fromCode(p[Keys.LANG]),
-            lastUpdateCheck = p[Keys.LAST_UPDATE_CHECK] ?: 0L
+            lastUpdateCheck = p[Keys.LAST_UPDATE_CHECK] ?: 0L,
+            autoUpdateCheck = p[Keys.AUTO_UPDATE] ?: true
         )
     }
 
@@ -90,6 +95,22 @@ class SettingsStore(private val context: Context) {
     suspend fun setLanguage(lang: AppLanguage) = edit { it[Keys.LANG] = lang.code }
     suspend fun setPlayerName(value: String) = edit { it[Keys.PLAYER_NAME] = value.trim().take(40) }
     suspend fun setLastUpdateCheck(at: Long) = edit { it[Keys.LAST_UPDATE_CHECK] = at }
+    suspend fun setAutoUpdateCheck(value: Boolean) = edit { it[Keys.AUTO_UPDATE] = value }
+
+    /**
+     * True when the silent launch check should run: the toggle is on and the
+     * last check (manual or automatic) is older than [intervalMs].
+     *
+     * Reads DataStore directly instead of [settings]: the flow starts with a
+     * default [AppSettings] (lastUpdateCheck = 0) before the stored value
+     * arrives, which would look like «never checked» on every cold start.
+     */
+    suspend fun shouldAutoCheck(intervalMs: Long): Boolean {
+        val p = context.settingsDataStore.data.first()
+        val enabled = p[Keys.AUTO_UPDATE] ?: true
+        val last = p[Keys.LAST_UPDATE_CHECK] ?: 0L
+        return enabled && System.currentTimeMillis() - last > intervalMs
+    }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.settingsDataStore.edit { block(it) }
