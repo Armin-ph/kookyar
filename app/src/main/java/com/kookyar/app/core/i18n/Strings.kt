@@ -86,8 +86,10 @@ class Strings(private val lang: AppLanguage) {
     val hintFlat get() = if (fa) "یه‌کم پایین‌تره؛ محکم‌تر بکش" else "A bit flat; tighten the string"
     val hintSharp get() = if (fa) "یه‌کم بالاست؛ شل‌تر کن" else "A bit sharp; loosen the string"
 
-    // cents ruler
+    // cents ruler + gauge scale
     val centsMinus50 get() = if (fa) "۵۰-" else "-50"
+    val centsMinus25 get() = if (fa) "۲۵-" else "-25"
+    val centsPlus25 get() = if (fa) "۲۵+" else "+25"
     val centsPlus50 get() = if (fa) "۵۰+" else "+50"
     val centsZero get() = if (fa) "۰" else "0"
     fun deviation(cents: String) = if (fa) "اختلاف: $cents سنت" else "Deviation: $cents cents"
