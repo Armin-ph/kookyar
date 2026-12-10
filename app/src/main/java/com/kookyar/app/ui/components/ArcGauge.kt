@@ -7,13 +7,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -58,22 +55,20 @@ import kotlin.math.sin
  *    following the deviation (teal in tune → cyan → violet → coral)
  *  - a hairline orbit outside the band and a soft recessed hub for depth
  *
- * Only visuals changed: the inputs/outputs ([cents], [active], [gaugeSize],
- * [center]), the ±50-cent range and the cents→angle mapping stay the ones the
- * tuner already uses, so the audio engine is untouched. The needle is still
- * driven by real readings and only smoothed with a short tween (~320 ms).
+ * Only visuals changed: the inputs/outputs ([cents], [active], [gaugeSize]),
+ * the ±50-cent range and the cents→angle mapping stay the ones the tuner
+ * already uses, so the audio engine is untouched. The needle is still driven
+ * by real readings and only smoothed with a short tween (~320 ms).
  *
- * [center] content is laid out UNDER the hub (the free strip at the bottom of
- * the gauge), which is where the reference puts its deviation readout — the
- * half-circle itself stays clean.
+ * The gauge now ends right under the hub: the status strip that used to be
+ * reserved here lives in its own always-visible panel (TunerStatusPanel).
  */
 @Composable
 fun ArcGauge(
     cents: Double,
     modifier: Modifier = Modifier,
     active: Boolean = true,
-    gaugeSize: Dp = 250.dp,
-    center: @Composable () -> Unit = {}
+    gaugeSize: Dp = 250.dp
 ) {
     val palette = KookTheme.colors
     val lang = LocalAppLang.current
@@ -386,18 +381,6 @@ fun ArcGauge(
                 style = Stroke(width = w * 0.0022f, cap = StrokeCap.Round)
             )
         }
-
-        // centre readout (in-tune celebration) — sits under the hub, so the
-        // half-circle itself stays as clean as the reference
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(bottom = gaugeSize * 0.015f),
-            contentAlignment = Alignment.Center
-        ) {
-            center()
-        }
     }
 }
 
@@ -519,8 +502,8 @@ private const val BAND_W_RATIO = 0.080f
 /** Hub (pivot knob) radius as a fraction of the gauge width. */
 private const val HUB_R_RATIO = 0.048f
 
-/** Draw height / width — the lower strip holds the [ArcGauge] centre slot. */
-private const val HEIGHT_RATIO = 0.86f
+/** Draw height / width — just the half circle plus the hub and its glow. */
+private const val HEIGHT_RATIO = 0.58f
 
 /** Half-width of the highlighted «in tune» block, in cents. */
 private const val IN_TUNE_SEGMENT = 7.0

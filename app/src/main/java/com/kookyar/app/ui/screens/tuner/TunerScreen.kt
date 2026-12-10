@@ -9,8 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -60,6 +57,7 @@ import com.kookyar.app.ui.components.ParticleBurst
 import com.kookyar.app.ui.components.StatusPill
 import com.kookyar.app.ui.components.StringPill
 import com.kookyar.app.ui.components.StringPillRow
+import com.kookyar.app.ui.components.TunerStatusPanel
 import com.kookyar.app.ui.components.WaveTrace
 import com.kookyar.app.ui.theme.KookTheme
 import com.kookyar.app.ui.theme.Vazirmatn
@@ -174,34 +172,19 @@ fun TunerScreen(
                     cents = state.displayCents,
                     active = state.listening && state.frequency > 0,
                     gaugeSize = 290.dp
-                ) {
-                    // only the in-tune celebration lives inside the dial now —
-                    // the cents deviation is shown by the ruler right below
-                    val live = state.listening && state.frequency > 0
-                    if (live && state.inTune) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.mint.copy(alpha = 0.15f))
-                                    .border(2.dp, palette.mint, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.Check, null, tint = palette.mint, modifier = Modifier.size(24.dp))
-                            }
-                            Text(
-                                s.lockedCenter,
-                                fontFamily = Vazirmatn,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 19.sp,
-                                color = palette.mint
-                            )
-                        }
-                    }
-                }
+                )
             }
         }
+
+        // ---------- always-on status panel (fills the old dead strip) ---------- //
+        Spacer(Modifier.height(6.dp))
+        TunerStatusPanel(
+            listening = state.listening,
+            frequency = state.frequency,
+            inTune = state.inTune,
+            cents = state.displayCents,
+            samples = state.waveform
+        )
         Spacer(Modifier.height(6.dp))
         CentsRuler(
             cents = state.displayCents,

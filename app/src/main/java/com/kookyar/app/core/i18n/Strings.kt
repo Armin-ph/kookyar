@@ -79,6 +79,15 @@ class Strings(private val lang: AppLanguage) {
     val quickHistory get() = if (fa) "تاریخچه کوک" else "Tuning history"
     val unknownNote get() = if (fa) "؟" else "?"
 
+    // status panel under the gauge (TunerStatusPanel)
+    val panelWaiting get() = if (fa) "منتظر صدای ساز..." else "Waiting for your instrument…"
+    val panelPlayHint get() = if (fa) "برای شروع، یک نت بنوازید" else "Play a note to begin"
+    val panelDetecting get() = if (fa) "در حال تشخیص فرکانس نت..." else "Detecting the note frequency…"
+    val panelFlat get() = if (fa) "کمی بم‌تر است؛ بالاتر بکش" else "A little flat — tune up"
+    val panelSharp get() = if (fa) "کمی زیرتر است؛ پایین بیا" else "A little sharp — tune down"
+    val panelTuned get() = if (fa) "کوک شد!" else "In tune!"
+    val panelTunedHint get() = if (fa) "کوک عالی؛ هارمونی کامل" else "Beautiful — perfect harmony"
+
     // tuner hints (TunerViewModel)
     val hintMicOff get() = if (fa) "میکروفون خاموش است" else "Microphone is off"
     val hintListening get() = if (fa) "داره گوش می‌ده… یه نت بزن" else "Listening… play a note"
