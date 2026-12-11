@@ -54,8 +54,8 @@ android {
         applicationId = "com.kookyar.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.5"
+        versionCode = 8
+        versionName = "1.3.0"
         resourceConfigurations.addAll(listOf("fa", "en"))
         vectorDrawables { useSupportLibrary = true }
     }

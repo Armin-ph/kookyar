@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +70,7 @@ fun TunerScreen(
     onOpenInstruments: () -> Unit,
     onOpenBand: () -> Unit,
     onCycleTheme: () -> Unit,
-    onToggleLanguage: () -> Unit
+    onOpenPractice: () -> Unit
 ) {
     val vm: TunerViewModel = viewModel()
     val state by vm.ui.collectAsStateWithLifecycle()
@@ -132,15 +133,10 @@ fun TunerScreen(
                     onClick = onOpenInstruments
                 )
             }
-            // language switch - right next to the theme button
-            IconButton(onClick = onToggleLanguage) {
-                Text(
-                    lang.switchLabel,
-                    fontFamily = Vazirmatn,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = palette.gold
-                )
+            // practice timer entry — replaces the old language toggle
+            // (language lives in Settings now)
+            IconButton(onClick = onOpenPractice) {
+                Icon(Icons.Rounded.Timer, s.practiceTitle, tint = palette.mint)
             }
             IconButton(onClick = onCycleTheme) {
                 Text("✨", fontSize = 20.sp)

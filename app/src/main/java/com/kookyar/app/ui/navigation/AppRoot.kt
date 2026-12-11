@@ -65,6 +65,7 @@ import com.kookyar.app.ui.screens.ear.EarTrainingScreen
 import com.kookyar.app.ui.screens.history.HistoryScreen
 import com.kookyar.app.ui.screens.instruments.InstrumentsScreen
 import com.kookyar.app.ui.screens.metronome.MetronomeScreen
+import com.kookyar.app.ui.screens.practice.PracticeScreen
 import com.kookyar.app.ui.screens.settings.SettingsScreen
 import com.kookyar.app.ui.screens.tuner.TunerScreen
 import com.kookyar.app.ui.theme.KookTheme
@@ -90,6 +91,7 @@ private fun AppRoot(themeMode: ThemeMode) {
     val lang = LocalAppLang.current
     var tab by rememberSaveable { mutableStateOf(Routes.TUNER.name) }
     var showDonate by rememberSaveable { mutableStateOf(false) }
+    var practiceOpen by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // Silent update check on launch (settings toggle). When a newer release
@@ -150,11 +152,7 @@ private fun AppRoot(themeMode: ThemeMode) {
                                 }
                                 scope.launch { AppGraph.settingsStore.setTheme(next) }
                             },
-                            onToggleLanguage = {
-                                val next = if (lang.isFa) com.kookyar.app.core.i18n.AppLanguage.EN
-                                else com.kookyar.app.core.i18n.AppLanguage.FA
-                                scope.launch { AppGraph.settingsStore.setLanguage(next) }
-                            }
+                            onOpenPractice = { practiceOpen = true }
                         )
                         Routes.METRONOME -> MetronomeScreen(onOpenSettings = { tab = Routes.SETTINGS.name })
                         Routes.INSTRUMENTS -> InstrumentsScreen(onDone = { tab = Routes.TUNER.name })
@@ -198,6 +196,11 @@ private fun AppRoot(themeMode: ThemeMode) {
             // in-app Donito (Rial) payment screen - full-screen overlay
             if (showDonate) {
                 DonitoPaymentScreen(onClose = { showDonate = false })
+            }
+
+            // Practice Timer — full-screen overlay opened from the tuner header
+            if (practiceOpen) {
+                PracticeScreen(onClose = { practiceOpen = false })
             }
         }
     }

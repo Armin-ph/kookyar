@@ -57,6 +57,9 @@ class MetronomeViewModel : ViewModel() {
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = MetronomeEngine(engineScope)
 
+    /** Silences this metronome if the Practice Timer starts its own. */
+    private val guardKey = "metronome-screen"
+
     private val _ui = MutableStateFlow(MetronomeUiState())
     val ui: StateFlow<MetronomeUiState> = _ui.asStateFlow()
 
@@ -64,6 +67,7 @@ class MetronomeViewModel : ViewModel() {
 
     init {
         pushConfig()
+        com.kookyar.app.core.metronome.MetronomeGuard.register(guardKey) { stop() }
         viewModelScope.launch {
             AppGraph.metronomeStore.presets.collect { presets ->
                 _ui.update { it.copy(presets = presets) }
@@ -108,6 +112,7 @@ class MetronomeViewModel : ViewModel() {
     }
 
     fun start() {
+        com.kookyar.app.core.metronome.MetronomeGuard.stopOthers(guardKey)
         rampStartBpm = _ui.value.bpm
         engine.start()
         _ui.update { it.copy(running = true, currentBeat = -1) }
@@ -266,6 +271,7 @@ class MetronomeViewModel : ViewModel() {
     fun tempoWord(lang: AppLanguage): String = MusicTheory.tempoWord(_ui.value.bpm, lang)
 
     override fun onCleared() {
+        com.kookyar.app.core.metronome.MetronomeGuard.unregister(guardKey)
         engine.stop()
         engineScope.cancel()
         super.onCleared()

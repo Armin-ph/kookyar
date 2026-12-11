@@ -88,6 +88,77 @@ class Strings(private val lang: AppLanguage) {
     val panelTuned get() = if (fa) "کوک شد!" else "In tune!"
     val panelTunedHint get() = if (fa) "کوک عالی؛ هارمونی کامل" else "Beautiful — perfect harmony"
 
+    // ---- practice timer ----------------------------------------------------
+    val practiceTitle get() = if (fa) "تایمر تمرین" else "Practice Timer"
+    val practiceSubtitle get() = if (fa) "برنامهٔ تمرین خودت را بساز و یک‌جا اجرا کن" else "Build your practice routine and play it through"
+    val practiceNewProgram get() = if (fa) "برنامهٔ جدید" else "New program"
+    val practiceProgramWord get() = if (fa) "برنامه" else "Timer"
+    val practiceRename get() = if (fa) "تغییر نام" else "Rename"
+    val practiceDuplicate get() = if (fa) "ساختن کپی" else "Duplicate"
+    val practiceDeleteProgram get() = if (fa) "حذف برنامه" else "Delete program"
+    val practiceDeleteProgramConfirm get() = if (fa)
+        "این برنامه و همهٔ مرحله‌هایش حذف شود؟"
+    else
+        "Delete this program and all of its steps?"
+    val practiceDeleteStepConfirm get() = if (fa)
+        "این مرحله از برنامه حذف شود؟"
+    else
+        "Remove this step from the program?"
+    val practiceSteps get() = if (fa) "مرحله‌های تمرین" else "Practice steps"
+    val practiceAddStep get() = if (fa) "افزودن مرحله" else "Add step"
+    val practiceEditStep get() = if (fa) "ویرایش مرحله" else "Edit step"
+    val practiceEmptySteps get() = if (fa) "هنوز مرحله‌ای نداری" else "No steps yet"
+    val practiceEmptyHint get() = if (fa)
+        "با دکمهٔ «افزودن مرحله» اولین بخش تمرینت را بساز"
+    else
+        "Tap “Add step” to build the first part of your routine"
+    val practiceTotal get() = if (fa) "مجموع" else "Total"
+    val practiceStart get() = if (fa) "شروع تمرین" else "Start practice"
+    val practiceStartWithMetronome get() = if (fa) "شروع با مترونوم" else "Start with metronome"
+    val practiceStartWithMetronomeDesc get() = if (fa)
+        "مترونوم با سرعت هر مرحله خودکار روشن می‌شود"
+    else
+        "The metronome follows each step's tempo automatically"
+    val practiceRepeat get() = if (fa) "تکرار برنامه" else "Repeat"
+    val practiceRepeatDesc get() = if (fa)
+        "پس از پایان، از اول تکرار شود"
+    else
+        "Starts over when the last step ends"
+    val practiceChime get() = if (fa) "صدای پایان مرحله" else "Step-end chime"
+    val practiceChimeDesc get() = if (fa)
+        "با تمام شدن هر مرحله یک صدای ملایم پخش می‌شود"
+    else
+        "A soft sound plays each time a step ends"
+    val practiceStepName get() = if (fa) "نام مرحله" else "Step name"
+    val practiceProgramName get() = if (fa) "نام برنامه" else "Program name"
+    val practiceStepNameHint get() = if (fa) "مثلاً گام‌ها یا نت کشیده" else "e.g. Long tones or Scales"
+    val practiceDuration get() = if (fa) "مدت زمان" else "Duration"
+    val practiceBpm get() = if (fa) "سرعت مترونوم" else "Metronome tempo"
+    val practiceBpmHint get() = if (fa) "اختیاری" else "optional"
+    val practiceMetronome get() = if (fa) "مترونوم این مرحله" else "Metronome in this step"
+    val practiceRestAfter get() = if (fa) "استراحت بعد از این مرحله" else "Rest after this step"
+    val practiceHourShort get() = if (fa) "ساعت" else "h"
+    val practiceMinShort get() = if (fa) "دقیقه" else "m"
+    val practiceSecShort get() = if (fa) "ثانیه" else "s"
+    val practiceNoBpm get() = if (fa) "بدون مترونوم" else "No metronome"
+    val practiceRest get() = if (fa) "استراحت" else "Rest"
+    val practiceStepOf get() = if (fa) "مرحله" else "Step"
+    val practiceOf get() = if (fa) "از" else "of"
+    val practiceRemaining get() = if (fa) "باقی‌ماندهٔ این مرحله" else "Step remaining"
+    val practiceTotalRemaining get() = if (fa) "کل باقی‌مانده" else "Total left"
+    val practiceNext get() = if (fa) "مرحلهٔ بعد" else "Next up"
+    val practiceLastStep get() = if (fa) "آخرین مرحله" else "Last step"
+    val practicePause get() = if (fa) "توقف موقت" else "Pause"
+    val practiceResume get() = if (fa) "ادامه" else "Resume"
+    val practiceSkip get() = if (fa) "مرحلهٔ بعد" else "Skip"
+    val practiceStop get() = if (fa) "پایان" else "Stop"
+    val practiceFinished get() = if (fa) "تمرین تمام شد!" else "Practice complete!"
+    val practiceFinishedDesc get() = if (fa) "آفرین! خسته نباشی" else "Nice work — see you next session"
+    val practiceBack get() = if (fa) "بازگشت به برنامه" else "Back to the program"
+    val practiceClose get() = if (fa) "بستن" else "Close"
+    val practiceAdd get() = if (fa) "افزودن" else "Add"
+    val practiceBpmChip get() = if (fa) "BPM" else "BPM"
+
     // tuner hints (TunerViewModel)
     val hintMicOff get() = if (fa) "میکروفون خاموش است" else "Microphone is off"
     val hintListening get() = if (fa) "داره گوش می‌ده… یه نت بزن" else "Listening… play a note"
