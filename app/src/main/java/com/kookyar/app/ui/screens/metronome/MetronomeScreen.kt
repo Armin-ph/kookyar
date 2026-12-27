@@ -88,8 +88,8 @@ fun MetronomeScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
     var showCustomDialog by remember { mutableStateOf(false) }
 
-    fun subdivisionLabel(sub: MetronomeEngine.Subdivision) = if (lang.isFa) sub.faName else sub.enName
-    fun soundLabel(sound: ClickSynth.ClickSound) = if (lang.isFa) sound.faName else sound.enName
+    fun subdivisionLabel(sub: MetronomeEngine.Subdivision) = s.subdivisionLabel(sub)
+    fun soundLabel(sound: ClickSynth.ClickSound) = s.soundLabel(sound)
 
     Column(
         modifier = Modifier
@@ -199,8 +199,7 @@ fun MetronomeScreen(
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
-                            if (state.running) (if (lang.isFa) "توقف" else "Stop")
-                            else (if (lang.isFa) "پخش" else "Play"),
+                            if (state.running) s.stopAction else s.playAction,
                             fontFamily = Vazirmatn,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
@@ -310,8 +309,7 @@ fun MetronomeScreen(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                if (lang.isFa) "روی هر ضرب بزنید تا قوی ← ملایم ← بدون تاکید تغییر کند"
-                else "Tap any beat to cycle strong → medium → none",
+                s.accentHint,
                 fontFamily = Vazirmatn,
                 fontSize = 10.sp,
                 color = palette.textDim,

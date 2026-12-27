@@ -1,422 +1,414 @@
 package com.kookyar.app.core.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
-
-/**
- * Supported UI languages of Kookyar.
- *
- * The app ships fully bilingual (فارسی / English). Strings live in code
- * (not in res/) so switching is instant, works on every device and does
- * not require an activity restart.
- */
-enum class AppLanguage(val code: String) {
-    FA("fa"),
-    EN("en");
-
-    val isFa: Boolean get() = this == FA
-
-    /** Label of the OTHER language - shown on the switch button. */
-    val switchLabel: String get() = if (isFa) "EN" else "فا"
-
-    companion object {
-        fun fromCode(code: String?): AppLanguage =
-            entries.firstOrNull { it.code == code } ?: FA
-    }
-}
+import com.kookyar.app.core.metronome.ClickSynth
+import com.kookyar.app.core.metronome.MetronomeEngine
+import com.kookyar.app.core.music.MusicTheory
+import com.kookyar.app.data.model.InstrumentDef
+import com.kookyar.app.data.model.TuningDef
 
 /** CompositionLocal for the active language. */
 val LocalAppLang = staticCompositionLocalOf { AppLanguage.FA }
 
 /**
  * Every user-facing string of the app, resolved for the active language.
- * Access via `LocalStrings.current` inside composables.
+ * Access via `LocalStrings.current` inside composables, or `stringsOf(lang)`
+ * in ViewModels / non-composable code.
+ *
+ * The texts live in the per-language packs (`LangFa.kt`, `LangEn.kt`,
+ * `LangEs.kt`, …). Each getter below is a stable key; a missing key falls
+ * back to English and then Persian, so a new language can never crash or
+ * show an empty label.
  */
 @Suppress("MemberVisibilityCanBePrivate")
 class Strings(private val lang: AppLanguage) {
 
-    private val fa = lang.isFa
+    private val pack: Map<String, String> = packFor(lang)
 
-    // ---- bottom navigation -------------------------------------------------
-    val tabTuner get() = if (fa) "تیونر" else "Tuner"
-    val tabMetronome get() = if (fa) "مترونوم" else "Metronome"
-    val tabInstruments get() = if (fa) "سازها" else "Instruments"
-    val tabEar get() = if (fa) "تمرین گوش" else "Ear"
-    val tabHistory get() = if (fa) "تاریخچه" else "History"
-    val tabBand get() = if (fa) "گروه" else "Band"
+    /** Active language of this instance. */
+    val language: AppLanguage get() = lang
 
-    // ---- shared ------------------------------------------------------------
-    val settings get() = if (fa) "تنظیمات" else "Settings"
-    val hzSuffix get() = if (fa) "هرتز" else "Hz"
-    val percentSuffix get() = if (fa) "٪" else "%"
-    val minutesWord get() = if (fa) "دقیقه" else "min"
-    val save get() = if (fa) "ذخیره" else "Save"
-    val cancel get() = if (fa) "لغو" else "Cancel"
-    val delete get() = if (fa) "حذف" else "Delete"
-    val instrumentWord get() = if (fa) "ساز" else "Instrument"
+    // ---- lookup helpers ----------------------------------------------------
 
-    // ---- tuner -------------------------------------------------------------
-    val tunerTitle get() = if (fa) "تیونر" else "Tuner"
-    val tunerPrompt get() = if (fa) "یه نت بزن تا کوک کنیم" else "Play a note to tune it"
-    val tunerPerfect get() = if (fa) "کوک دقیق شد!" else "Perfectly tuned!"
-    val tunerSubtitle get() = if (fa) "نت کامل، دقیق و هماهنگ" else "Pure, precise and in harmony"
-    val statusPerfect get() = if (fa) "کوک عالی!" else "Perfect!"
-    val statusAnalyzing get() = if (fa) "در حال تحلیل صدا" else "Analyzing sound"
-    val statusReady get() = if (fa) "آماده کوک" else "Ready to tune"
-    val centsUnit get() = if (fa) "سنت" else "cents"
-    val lockedCenter get() = if (fa) "کوک شد" else "In tune!"
-    val micPermissionNeeded get() = if (fa) "برای کوک کردن، اجازه میکروفون لازم است" else "Microphone permission is needed for tuning"
-    val grantPermission get() = if (fa) "اجازه می‌دهم" else "Grant permission"
-    val stringsTitle get() = if (fa) "سیم‌ها" else "Strings"
-    val targetWord get() = if (fa) "هدف" else "Target"
-    val waveOn get() = if (fa) "موج صوتی" else "Sound wave"
-    val waveOff get() = if (fa) "خاموش" else "Off"
-    val noiseCalibrate get() = if (fa) "کالیبراسیون محیط" else "Calibrate room"
-    val noiseCalibrating get() = if (fa) "۳ ثانیه سکوت کن…" else "Stay quiet for 3 seconds…"
-    val noiseCalibrated get() = if (fa) "کالیبراسیون انجام شد ✓" else "Calibrated ✓"
-    val noiseCalibrateHint get() = if (fa) "در محیط شلوغ یک‌بار بزن تا نویز پس‌زمینه فیلتر شود" else "Run it once in a noisy room to filter background noise"
-    val noiseCalibrateFail get() = if (fa) "اول میکروفن را روشن کن" else "Turn the microphone on first"
-    val quickEar get() = if (fa) "تمرین گوش" else "Ear training"
-    val quickHistory get() = if (fa) "تاریخچه کوک" else "Tuning history"
-    val unknownNote get() = if (fa) "؟" else "?"
+    /** Active language → English → Persian → null. */
+    private fun tOrNull(key: String): String? = pack[key] ?: LANG_EN[key] ?: LANG_FA[key]
 
-    // status panel under the gauge (TunerStatusPanel)
-    val panelWaiting get() = if (fa) "منتظر صدای ساز..." else "Waiting for your instrument…"
-    val panelPlayHint get() = if (fa) "برای شروع، یک نت بنوازید" else "Play a note to begin"
-    val panelDetecting get() = if (fa) "در حال تشخیص فرکانس نت..." else "Detecting the note frequency…"
-    val panelFlat get() = if (fa) "کمی بم‌تر است؛ بالاتر بکش" else "A little flat — tune up"
-    val panelSharp get() = if (fa) "کمی زیرتر است؛ پایین بیا" else "A little sharp — tune down"
-    val panelTuned get() = if (fa) "کوک شد!" else "In tune!"
-    val panelTunedHint get() = if (fa) "کوک عالی؛ هارمونی کامل" else "Beautiful — perfect harmony"
+    /** Active language → English → Persian → the key itself (never empty). */
+    private fun t(key: String): String = tOrNull(key) ?: key
 
-    // ---- practice timer ----------------------------------------------------
-    val practiceTitle get() = if (fa) "تایمر تمرین" else "Practice Timer"
-    val practiceSubtitle get() = if (fa) "برنامهٔ تمرین خودت را بساز و یک‌جا اجرا کن" else "Build your practice routine and play it through"
-    val practiceNewProgram get() = if (fa) "برنامهٔ جدید" else "New program"
-    val practiceEmptyPrograms get() = if (fa) "هنوز برنامه‌ای نساختی" else "No programs yet"
-    val practiceEmptyProgramsHint get() = if (fa) "با دکمهٔ «+» یک برنامهٔ تمرین بساز" else "Tap “+” to create your first program"
-    val practiceCreateProgram get() = if (fa) "ساخت برنامه" else "Create program"
-    val practiceProgramWord get() = if (fa) "برنامه" else "Timer"
-    val practiceRename get() = if (fa) "تغییر نام" else "Rename"
-    val practiceDuplicate get() = if (fa) "ساختن کپی" else "Duplicate"
-    val practiceDeleteProgram get() = if (fa) "حذف برنامه" else "Delete program"
-    val practiceDeleteProgramConfirm get() = if (fa)
-        "این برنامه و همهٔ مرحله‌هایش حذف شود؟"
-    else
-        "Delete this program and all of its steps?"
-    val practiceDeleteStepConfirm get() = if (fa)
-        "این مرحله از برنامه حذف شود؟"
-    else
-        "Remove this step from the program?"
-    val practiceSteps get() = if (fa) "مرحله‌های تمرین" else "Practice steps"
-    val practiceAddStep get() = if (fa) "افزودن مرحله" else "Add step"
-    val practiceEditStep get() = if (fa) "ویرایش مرحله" else "Edit step"
-    val practiceEmptySteps get() = if (fa) "هنوز مرحله‌ای نداری" else "No steps yet"
-    val practiceEmptyHint get() = if (fa)
-        "با دکمهٔ «افزودن مرحله» اولین بخش تمرینت را بساز"
-    else
-        "Tap “Add step” to build the first part of your routine"
-    val practiceTotal get() = if (fa) "مجموع" else "Total"
-    val practiceStart get() = if (fa) "شروع تمرین" else "Start practice"
-    val practiceStartWithMetronome get() = if (fa) "شروع با مترونوم" else "Start with metronome"
-    val practiceStartWithMetronomeDesc get() = if (fa)
-        "مترونوم با سرعت هر مرحله خودکار روشن می‌شود"
-    else
-        "The metronome follows each step's tempo automatically"
-    val practiceRepeat get() = if (fa) "تکرار برنامه" else "Repeat"
-    val practiceRepeatDesc get() = if (fa)
-        "پس از پایان، از اول تکرار شود"
-    else
-        "Starts over when the last step ends"
-    val practiceChime get() = if (fa) "صدای پایان مرحله" else "Step-end chime"
-    val practiceChimeDesc get() = if (fa)
-        "با تمام شدن هر مرحله یک صدای ملایم پخش می‌شود"
-    else
-        "A soft sound plays each time a step ends"
-    val practiceStepName get() = if (fa) "نام مرحله" else "Step name"
-    val practiceProgramName get() = if (fa) "نام برنامه" else "Program name"
-    val practiceStepNameHint get() = if (fa) "مثلاً گام‌ها یا نت کشیده" else "e.g. Long tones or Scales"
-    val practiceDuration get() = if (fa) "مدت زمان" else "Duration"
-    val practiceBpm get() = if (fa) "سرعت مترونوم" else "Metronome tempo"
-    val practiceBpmHint get() = if (fa) "اختیاری" else "optional"
-    val practiceMetronome get() = if (fa) "مترونوم این مرحله" else "Metronome in this step"
-    val practiceRestAfter get() = if (fa) "استراحت بعد از این مرحله" else "Rest after this step"
-    val practiceHourShort get() = if (fa) "ساعت" else "h"
-    val practiceMinShort get() = if (fa) "دقیقه" else "m"
-    val practiceSecShort get() = if (fa) "ثانیه" else "s"
-    val practiceNoBpm get() = if (fa) "بدون مترونوم" else "No metronome"
-    val practiceRest get() = if (fa) "استراحت" else "Rest"
-    val practiceStepOf get() = if (fa) "مرحله" else "Step"
-    val practiceOf get() = if (fa) "از" else "of"
-    val practiceRemaining get() = if (fa) "باقی‌ماندهٔ این مرحله" else "Step remaining"
-    val practiceTotalRemaining get() = if (fa) "کل باقی‌مانده" else "Total left"
-    val practiceNext get() = if (fa) "مرحلهٔ بعد" else "Next up"
-    val practiceLastStep get() = if (fa) "آخرین مرحله" else "Last step"
-    val practicePause get() = if (fa) "توقف موقت" else "Pause"
-    val practiceResume get() = if (fa) "ادامه" else "Resume"
-    val practiceSkip get() = if (fa) "مرحلهٔ بعد" else "Skip"
-    val practiceStop get() = if (fa) "پایان" else "Stop"
-    val practiceFinished get() = if (fa) "تمرین تمام شد!" else "Practice complete!"
-    val practiceFinishedDesc get() = if (fa) "آفرین! خسته نباشی" else "Nice work — see you next session"
-    val practiceBack get() = if (fa) "بازگشت به برنامه" else "Back to the program"
-    val practiceClose get() = if (fa) "بستن" else "Close"
-    val practiceAdd get() = if (fa) "افزودن" else "Add"
-    val practiceBpmChip get() = if (fa) "BPM" else "BPM"
-
-    // tuner hints (TunerViewModel)
-    val hintMicOff get() = if (fa) "میکروفون خاموش است" else "Microphone is off"
-    val hintListening get() = if (fa) "داره گوش می‌ده… یه نت بزن" else "Listening… play a note"
-    val hintPerfect get() = if (fa) "کوک عالی! هارمونی کامل" else "In tune! Perfect harmony"
-    val hintFlat get() = if (fa) "یه‌کم پایین‌تره؛ محکم‌تر بکش" else "A bit flat; tighten the string"
-    val hintSharp get() = if (fa) "یه‌کم بالاست؛ شل‌تر کن" else "A bit sharp; loosen the string"
-
-    // cents ruler + gauge scale
-    val centsMinus50 get() = if (fa) "۵۰-" else "-50"
-    val centsMinus25 get() = if (fa) "۲۵-" else "-25"
-    val centsPlus25 get() = if (fa) "۲۵+" else "+25"
-    val centsPlus50 get() = if (fa) "۵۰+" else "+50"
-    val centsZero get() = if (fa) "۰" else "0"
-    fun deviation(cents: String) = if (fa) "اختلاف: $cents سنت" else "Deviation: $cents cents"
-
-    // ---- settings ----------------------------------------------------------
-    val settingsTitle get() = if (fa) "تنظیمات" else "Settings"
-    val micSensitivity get() = if (fa) "حساسیت میکروفون" else "Microphone sensitivity"
-    val micSensitivityDesc get() = if (fa) "برای سازهای خفگ‌تر کمی بیشترش کن" else "Raise it a bit for quieter instruments"
-    val quarterTones get() = if (fa) "پشتیبانی ربع‌پرده (سری و کرن)" else "Quarter tones (Sori & Koron)"
-    val quarterTonesDesc get() = if (fa) "فعال‌سازی فواصل ربع‌پرده در موسیقی ایرانی" else "Enable Persian quarter-tone intervals"
-    val hapticsTitle get() = if (fa) "لرزش هنگام کوک دقیق" else "Vibrate when in tune"
-    val hapticsDesc get() = if (fa) "لرزش ملایم وقتی به کوک دقیق می‌رسی" else "A gentle buzz when you hit perfect pitch"
-    val particlesTitle get() = if (fa) "انیمیشن ذرات" else "Particle animation"
-    val particlesDesc get() = if (fa) "جشن ذرات هنگام کوک دقیق" else "A particle celebration on perfect tuning"
-    val confirmSoundTitle get() = if (fa) "صدای تأیید کوک" else "Tuned confirmation sound"
-    val confirmSoundDesc get() = if (fa) "پس از کوک دقیق، نت به‌صورت ملایم پخش می‌شود" else "Softly plays the note once you are in tune"
-    val keepScreenOnTitle get() = if (fa) "روشن ماندن صفحه" else "Keep screen on"
-    val keepScreenOnDesc get() = if (fa) "جلوگیری از خاموش‌شدن صفحه در حین کوک" else "Prevent the screen from sleeping while tuning"
-    val refFreqTitle get() = if (fa) "فرکانس مرجع (لا / A4)" else "Reference frequency (A4)"
-    val refFreqRange get() = if (fa) "بین ۴۳۰ تا ۴۵۰ هرتز" else "Between 430 and 450 Hz"
-    val playReference get() = if (fa) "پخش نت مرجع" else "Play reference note"
-    val themesSection get() = if (fa) "پیش‌نمایش تم‌ها" else "Theme preview"
-    val themeLight get() = if (fa) "روشن" else "Light"
-    val themeLightDesc get() = if (fa) "روشن • خوانا • مینیمال" else "Bright • Readable • Minimal"
-    val themePersian get() = if (fa) "سنتی ایرانی" else "Persian classic"
-    val themePersianDesc get() = if (fa) "اصیل • هنری • ایرانی" else "Authentic • Artistic • Persian"
-    val themeNeon get() = if (fa) "نئون" else "Neon"
-    val themeNeonDesc get() = if (fa) "پرجلوه • درخشان • شبانه" else "Vivid • Glowing • Night"
-    val privacyNote get() = if (fa)
-        "🔒 حریم خصوصی: هیچ صدایی ذخیره یا ارسال نمی‌شود؛ همه پردازش‌ها روی خود گوشی انجام می‌شود."
-    else
-        "🔒 Privacy: no audio is ever stored or sent; all processing happens on your device."
-
-    // language section
-    val languageTitle get() = if (fa) "زبان برنامه" else "App language"
-    val languageDesc get() = if (fa) "فارسی یا English — همان لحظه اعمال می‌شود" else "Persian or English — applied instantly"
-    val languageFa get() = "فارسی"
-    val languageEn get() = "English"
-
-    // version (shown inside «درباره اپلیکیشن»)
-    val versionWord get() = if (fa) "نسخه" else "Version"
-
-    // about app (collapsible card in settings)
-    val aboutSection get() = if (fa) "درباره اپلیکیشن" else "About app"
-    val aboutGitHub get() = if (fa) "سورس اپلیکیشن (گیت‌هاب)" else "Source code (GitHub)"
-    val aboutGitHubDesc get() = if (fa) "کد برنامه در گیت‌هاب" else "App code on GitHub"
-    val aboutTelegram get() = if (fa) "کانال تلگرام" else "Telegram channel"
-    val aboutTelegramDesc get() = if (fa) "اخبار و اعلان‌های نسخه‌های جدید" else "News and release updates"
-    val aboutWebsite get() = if (fa) "وبسایت شخصی" else "Personal website"
-    val aboutWebsiteDesc get() = if (fa) "صفحهٔ سازندهٔ کوک‌یار" else "Kookyar's developer page"
-    val aboutReportBug get() = if (fa) "گزارش مشکل" else "Report bug"
-    val aboutReportBugDesc get() =
-        if (fa) "فرم گزارش باگ در گیت‌هاب؛ اطلاعات دستگاه خودکار پر می‌شود"
-        else "GitHub bug form — device info auto-filled"
-    val supportTitle get() = if (fa) "حمایت از کوک‌یار (دونیتو)" else "Support Kookyar (Donito)"
-    val supportDesc get() = if (fa)
-        "اگر کوک‌یار به کارت اومده، ازش حمایت کن ❤ هر دو روش ریالی و کریپتو"
-    else
-        "If Kookyar helps you, support it ❤ both Rial and Crypto"
-    val payRial get() = if (fa) "پرداخت با ریال" else "Pay with Rial"
-    val payCrypto get() = if (fa) "پرداخت با کریپتو" else "Pay with Crypto"
-    val linkComingSoon get() = if (fa) "لینک این بخش به‌زودی اضافه می‌شود" else "This link is coming soon"
-
-    // in-app Donito payment screen (ریالی — WebView)
-    val retry get() = if (fa) "تلاش مجدد" else "Retry"
-    val donateScreenTitle get() = if (fa) "حمایت مالی" else "Donate"
-    val donateSecureNote get() = if (fa) "پرداخت امن از طریق دونیتو" else "Secure payment via Donito"
-    val donateError get() = if (fa)
-        "باز کردن صفحهٔ پرداخت ناموفق بود؛ اتصال اینترنت را بررسی کن."
-    else
-        "Couldn't open the payment page; check your internet connection."
-    val donateOpenInBrowser get() = if (fa) "باز کردن در مرورگر" else "Open in browser"
-
-    // crypto wallets popup (پاپ‌آپ ولت‌های کریپتو)
-    val cryptoWalletsTitle get() = if (fa) "ولت‌های کریپتو" else "Crypto wallets"
-    val cryptoWalletsDesc get() = if (fa)
-        "آدرس ولت را کپی کن و حمایتت را بفرست ❤"
-    else
-        "Copy a wallet address and send your support ❤"
-    val copiedToast get() = if (fa) "آدرس کپی شد ✓" else "Address copied ✓"
-    val closeWord get() = if (fa) "بستن" else "Close"
-
-    // update section
-    val updateSection get() = if (fa) "به‌روزرسانی برنامه" else "App updates"
-    val checkForUpdate get() = if (fa) "بررسی به‌روزرسانی" else "Check for updates"
-    val checkingNow get() = if (fa) "در حال بررسی…" else "Checking…"
-    val lastCheck get() = if (fa) "آخرین بررسی" else "Last check"
-    val neverChecked get() = if (fa) "هنوز بررسی نشده" else "Never checked"
-    val upToDate get() = if (fa) "آخرین نسخه را داری ✓" else "You're up to date ✓"
-    val updateFailed get() = if (fa) "بررسی ناموفق بود؛ اینترنت را چک کن" else "Check failed; check your connection"
-    val updateNotFound get() = if (fa) "ریلیز جدیدی روی گیت‌هاب پیدا نشد (۴۰۴)" else "No release found on GitHub (404)"
-    val updateServerError get() = if (fa) "سرور به‌روزرسانی پاسخ نداد؛ کمی بعد دوباره امتحان کن" else "Update server didn't respond; try again later"
-    val newVersion get() = if (fa) "نسخه جدید" else "New version"
-    val available get() = if (fa) "موجود است" else "available"
-    val autoUpdateTitle get() = if (fa) "بررسی خودکار به‌روزرسانی" else "Check for updates automatically"
-    val autoUpdateDesc get() = if (fa)
-        "هنگام باز کردن برنامه نسخهٔ جدید را چک می‌کند و اطلاع می‌دهد"
-    else
-        "Checks for a new version on launch and lets you know"
-    val viewAction get() = if (fa) "مشاهده" else "View"
-    val downloadApk get() = if (fa) "دریافت فایل نصبی" else "Download APK"
-    val downloading get() = if (fa) "در حال دریافت…" else "Downloading…"
-    val readyToInstall get() = if (fa) "دریافت شد — نصب کن" else "Downloaded — install"
-    val installNow get() = if (fa) "نصب" else "Install"
-    val installPermissionNeeded get() = if (fa)
-        "برای نصب، اجازه «نصب برنامه‌های ناشناس» لازم است"
-    else
-        "Allow \"install unknown apps\" to continue"
-
-    // ---- metronome ---------------------------------------------------------
-    val metronomeTitle get() = if (fa) "مترونوم" else "Metronome"
-    val slower get() = if (fa) "آهسته‌تر" else "Slower"
-    val faster get() = if (fa) "تندتر" else "Faster"
-    val playStop get() = if (fa) "پخش یا توقف" else "Play or stop"
-    val subdivisionTitle get() = if (fa) "تقسیم‌بندی" else "Subdivision"
-    val timeSigTitle get() = if (fa) "میزان" else "Time signature"
-    val beatCountWord get() = if (fa) "تعداد ضرب" else "Beats"
-    val less get() = if (fa) "کمتر" else "Less"
-    val more get() = if (fa) "بیشتر" else "More"
-    val accentPattern get() = if (fa) "الگوی تاکید" else "Accent pattern"
-    val accentStrong get() = if (fa) "قوی" else "Strong"
-    val accentMedium get() = if (fa) "ملایم" else "Medium"
-    val accentNone get() = if (fa) "بدون تاکید" else "None"
-    val tapTitle get() = if (fa) "ضربه بزن (TAP)" else "Tap tempo"
-    val tapLast get() = if (fa) "آخرین" else "Last"
-    val tapHint get() = if (fa) "با ریتم آهنگ ضربه بزن" else "Tap along with the music"
-    val practiceTime get() = if (fa) "زمان تمرین" else "Practice time"
-    val resetWord get() = if (fa) "صفر کردن" else "Reset"
-    val autoRamp get() = if (fa) "تندشونده خودکار" else "Auto speed-up"
-    val targetWord2 get() = if (fa) "هدف" else "Target"
-    val targetBpm get() = if (fa) "BPM هدف" else "Target BPM"
-    val soundType get() = if (fa) "نوع صدا" else "Sound"
-    val presetsTitle get() = if (fa) "پیش‌تنظیم‌ها" else "Presets"
-    val presetsEmpty get() = if (fa) "تنظیم فعلی را با اسم دلخواه ذخیره کن" else "Save your current setup with a custom name"
-    val beatsSuffix get() = if (fa) "ضرب" else "beats"
-    val savePresetTitle get() = if (fa) "ذخیره پیش‌تنظیم" else "Save preset"
-    val presetNameHint get() = if (fa) "مثلاً: تمرین ۶/۸" else "e.g. 6/8 practice"
-    val customSig get() = if (fa) "دلخواه" else "Custom"
-    val customSigTitle get() = if (fa) "میزان دلخواه" else "Custom time signature"
-    val customSigHint get() = if (fa) "تعداد ضرب‌ها را انتخاب کن" else "Choose the number of beats"
-    val applyWord get() = if (fa) "اعمال" else "Apply"
-
-    // ---- band mode (کوک گروهی زنده) ---------------------------------------
-    val bandTitle get() = if (fa) "کوک گروهی زنده" else "Live band tuning"
-    val bandSubtitle get() = if (fa)
-        "همهٔ اعضا به یک وای‌فای وصل باشند؛ یکی گروه را می‌سازد و بقیه می‌پیوندند"
-    else
-        "Everyone on the same Wi-Fi; one creates the group and the rest join"
-    val bandYourName get() = if (fa) "اسم شما" else "Your name"
-    val bandNameHint get() = if (fa) "مثلاً: آرش — تار" else "e.g. Armin — Tar"
-    val bandRoomName get() = if (fa) "اسم گروه" else "Group name"
-    val bandRoomHint get() = if (fa) "مثلاً: تمرین جمعه" else "e.g. Friday practice"
-    val bandHostCta get() = if (fa) "ساخت گروه" else "Create group"
-    val bandJoinCta get() = if (fa) "پیوستن به یک گروه" else "Join a group"
-    val bandSearching get() = if (fa) "در جستجوی گروه‌های اطراف…" else "Searching for nearby groups…"
-    val bandNothingFound get() = if (fa) "هنوز گروهی پیدا نشد؛ از دوستانت بخواه یکی بسازد" else "No group yet; ask a friend to create one"
-    val bandDiscoverFailed get() = if (fa) "جستجو ناموفق بود؛ وای‌فای را چک کن" else "Discovery failed; check the Wi-Fi"
-    val bandJoining get() = if (fa) "در حال پیوستن…" else "Joining…"
-    val bandConnectFailed get() = if (fa) "اتصال به گروه ناموفق بود" else "Couldn't connect to the group"
-    val bandMembers get() = if (fa) "اعضا" else "Members"
-    val bandYou get() = if (fa) "شما" else "You"
-    val bandHostBadge get() = if (fa) "میزبان" else "Host"
-    val bandLeave get() = if (fa) "خروج از گروه" else "Leave group"
-    val bandEndSession get() = if (fa) "پایان گروه" else "End group"
-    val bandWaiting get() = if (fa) "منتظر نت…" else "Waiting for a note…"
-    val bandBack get() = if (fa) "بازگشت" else "Back"
-
-    // ---- ear training ------------------------------------------------------
-    val earTitle get() = if (fa) "تمرین گوش" else "Ear training"
-    val difficulty get() = if (fa) "سطح سختی" else "Difficulty"
-    val optionsWord get() = if (fa) "گزینه" else "options"
-    val playRefFirst get() = if (fa) "پخش نت مرجع (لا) قبل از هر تمرین" else "Play the reference (A) before each round"
-    val scoreRound get() = if (fa) "راند" else "Round"
-    val scorePoints get() = if (fa) "امتیاز" else "Score"
-    val scoreStreak get() = if (fa) "زنجیره" else "Streak"
-    val scoreBest get() = if (fa) "رکورد" else "Best"
-    val earStartPrompt get() = if (fa) "شروع کن و گوشت را بیازما" else "Start and test your ear"
-    val earListenPrompt get() = if (fa) "گوش کن و نت درست را انتخاب کن" else "Listen and pick the right note"
-    val btnStartRound get() = if (fa) "شروع تمرین" else "Start"
-    val btnNextRound get() = if (fa) "راند بعدی" else "Next round"
-    val btnReplayNote get() = if (fa) "پخش دوباره نت" else "Replay note"
-    val earHint get() = if (fa) "هر راند یک نت پخش می‌شود؛ انتخاب کن و ببین درست بود یا نه" else "Each round plays one note; guess it and see if you were right"
-    val praiseList get() = if (fa)
-        listOf("آفرین!", "عالی بود!", "دقیق بود!", "همینه!", "داری عالی می‌شی!")
-    else
-        listOf("Well done!", "Great!", "Spot on!", "That's it!", "You're on fire!")
-    fun wrongAnswer(note: String) = if (fa) "نشد! جواب: $note" else "Not quite! It was $note"
-
-    // ---- history -----------------------------------------------------------
-    val historyTitle get() = if (fa) "تاریخچه کوک" else "Tuning history"
-    val clearHistory get() = if (fa) "پاک کردن تاریخچه" else "Clear history"
-    val chartTitle get() = if (fa) "دقت کوک در طول روزها" else "Tuning accuracy over days"
-    val chartSubtitle get() = if (fa) "میزان دقت کوک شما نسبت به نت مرجع" else "Your accuracy against the reference pitch"
-    val last7Days get() = if (fa) "۷ روز اخیر" else "Last 7 days"
-    val legendDaily get() = if (fa) "دقت روزانه" else "Daily accuracy"
-    val legendWeekAvg get() = if (fa) "میانگین هفته" else "Week average"
-    val statWeekCount get() = if (fa) "کوک این هفته" else "This week"
-    val statBestDay get() = if (fa) "بهترین روز" else "Best day"
-    val statAvgAcc get() = if (fa) "دقت متوسط" else "Avg accuracy"
-    val trendTitle get() = if (fa) "روندی کلی" else "Overall trend"
-    val trendEmpty get() = if (fa) "هنوز کوکی ثبت نشده؛ اولین نت را کوک کن!" else "Nothing recorded yet; tune your first note!"
-    fun trendUp(delta: String) = if (fa)
-        "دقت کوک شما $delta٪ بهتر از هفته پیش بوده. عالی! ادامه بده."
-    else
-        "Your tuning accuracy is $delta% better than last week. Keep it up!"
-    fun trendDown(delta: String) = if (fa)
-        "دقت کوک $delta٪ کمتر از هفته پیش شده؛ کمی تمرین گوش کمکت می‌کند."
-    else
-        "Accuracy dropped $delta% versus last week; some ear training will help."
-    val recentTunings get() = if (fa) "کوک‌های اخیر" else "Recent tunings"
-    val nothingYet get() = if (fa) "هنوز چیزی نیست" else "Nothing yet"
-
-    fun weekday(javaDay: java.time.DayOfWeek): String = when {
-        fa -> when (javaDay) {
-            java.time.DayOfWeek.SATURDAY -> "شنبه"
-            java.time.DayOfWeek.SUNDAY -> "یکشنبه"
-            java.time.DayOfWeek.MONDAY -> "دوشنبه"
-            java.time.DayOfWeek.TUESDAY -> "سه‌شنبه"
-            java.time.DayOfWeek.WEDNESDAY -> "چهارشنبه"
-            java.time.DayOfWeek.THURSDAY -> "پنجشنبه"
-            java.time.DayOfWeek.FRIDAY -> "جمعه"
-        }
-        else -> when (javaDay) {
-            java.time.DayOfWeek.SATURDAY -> "Sat"
-            java.time.DayOfWeek.SUNDAY -> "Sun"
-            java.time.DayOfWeek.MONDAY -> "Mon"
-            java.time.DayOfWeek.TUESDAY -> "Tue"
-            java.time.DayOfWeek.WEDNESDAY -> "Wed"
-            java.time.DayOfWeek.THURSDAY -> "Thu"
-            java.time.DayOfWeek.FRIDAY -> "Fri"
-        }
+    /** Replaces `{name}` placeholders inside a translated template. */
+    private fun fmt(key: String, vararg args: Pair<String, String>): String {
+        var out = t(key)
+        for ((name, value) in args) out = out.replace("{$name}", value)
+        return out
     }
 
-    // ---- instruments -------------------------------------------------------
-    val pickInstrument get() = if (fa) "انتخاب ساز" else "Choose instrument"
-    fun tuningsOf(name: String) = if (fa) "کوک‌های $name" else "$name tunings"
-    val chromaticAll get() = if (fa) "همه نت‌ها" else "All notes"
-    val standardTuning get() = if (fa) "کوک استاندارد" else "Standard tuning"
+    // ---- bottom navigation & common ----------------------------------------
+    val tabTuner get() = t("tabTuner")
+    val tabMetronome get() = t("tabMetronome")
+    val tabInstruments get() = t("tabInstruments")
+    val tabEar get() = t("tabEar")
+    val tabHistory get() = t("tabHistory")
+    val tabBand get() = t("tabBand")
+    val settings get() = t("settings")
+    val hzSuffix get() = t("hzSuffix")
+    val percentSuffix get() = t("percentSuffix")
+    val minutesWord get() = t("minutesWord")
+    val save get() = t("save")
+    val cancel get() = t("cancel")
+    val delete get() = t("delete")
+    val instrumentWord get() = t("instrumentWord")
 
-    /** Localized 24-TET note name (دو/ر/… or C/D/…). */
-    fun noteName(step: Int): String = if (fa)
-        com.kookyar.app.core.music.MusicTheory.faName(step)
-    else
-        com.kookyar.app.core.music.MusicTheory.enName(step)
+    // ---- tuner -------------------------------------------------------------
+    val tunerTitle get() = t("tunerTitle")
+    val tunerPrompt get() = t("tunerPrompt")
+    val tunerPerfect get() = t("tunerPerfect")
+    val tunerSubtitle get() = t("tunerSubtitle")
+    val statusPerfect get() = t("statusPerfect")
+    val statusAnalyzing get() = t("statusAnalyzing")
+    val statusReady get() = t("statusReady")
+    val centsUnit get() = t("centsUnit")
+    val lockedCenter get() = t("lockedCenter")
+    val micPermissionNeeded get() = t("micPermissionNeeded")
+    val grantPermission get() = t("grantPermission")
+    val stringsTitle get() = t("stringsTitle")
+    val targetWord get() = t("targetWord")
+    val waveOn get() = t("waveOn")
+    val waveOff get() = t("waveOff")
+    val noiseCalibrate get() = t("noiseCalibrate")
+    val noiseCalibrating get() = t("noiseCalibrating")
+    val noiseCalibrated get() = t("noiseCalibrated")
+    val noiseCalibrateHint get() = t("noiseCalibrateHint")
+    val noiseCalibrateFail get() = t("noiseCalibrateFail")
+    val quickEar get() = t("quickEar")
+    val quickHistory get() = t("quickHistory")
+    val unknownNote get() = t("unknownNote")
+    val panelWaiting get() = t("panelWaiting")
+    val panelPlayHint get() = t("panelPlayHint")
+    val panelDetecting get() = t("panelDetecting")
+    val panelFlat get() = t("panelFlat")
+    val panelSharp get() = t("panelSharp")
+    val panelTuned get() = t("panelTuned")
+    val panelTunedHint get() = t("panelTunedHint")
+
+    // ---- practice timer ----------------------------------------------------
+    val practiceTitle get() = t("practiceTitle")
+    val practiceSubtitle get() = t("practiceSubtitle")
+    val practiceNewProgram get() = t("practiceNewProgram")
+    val practiceEmptyPrograms get() = t("practiceEmptyPrograms")
+    val practiceEmptyProgramsHint get() = t("practiceEmptyProgramsHint")
+    val practiceCreateProgram get() = t("practiceCreateProgram")
+    val practiceProgramWord get() = t("practiceProgramWord")
+    val practiceRename get() = t("practiceRename")
+    val practiceDuplicate get() = t("practiceDuplicate")
+    val practiceDeleteProgram get() = t("practiceDeleteProgram")
+    val practiceDeleteProgramConfirm get() = t("practiceDeleteProgramConfirm")
+    val practiceDeleteStepConfirm get() = t("practiceDeleteStepConfirm")
+    val practiceSteps get() = t("practiceSteps")
+    val practiceAddStep get() = t("practiceAddStep")
+    val practiceEditStep get() = t("practiceEditStep")
+    val practiceEmptySteps get() = t("practiceEmptySteps")
+    val practiceEmptyHint get() = t("practiceEmptyHint")
+    val practiceTotal get() = t("practiceTotal")
+    val practiceStart get() = t("practiceStart")
+    val practiceStartWithMetronome get() = t("practiceStartWithMetronome")
+    val practiceStartWithMetronomeDesc get() = t("practiceStartWithMetronomeDesc")
+    val practiceRepeat get() = t("practiceRepeat")
+    val practiceRepeatDesc get() = t("practiceRepeatDesc")
+    val practiceChime get() = t("practiceChime")
+    val practiceChimeDesc get() = t("practiceChimeDesc")
+    val practiceStepName get() = t("practiceStepName")
+    val practiceProgramName get() = t("practiceProgramName")
+    val practiceStepNameHint get() = t("practiceStepNameHint")
+    val practiceDuration get() = t("practiceDuration")
+    val practiceBpm get() = t("practiceBpm")
+    val practiceBpmHint get() = t("practiceBpmHint")
+    val practiceMetronome get() = t("practiceMetronome")
+    val practiceRestAfter get() = t("practiceRestAfter")
+    val practiceHourShort get() = t("practiceHourShort")
+    val practiceMinShort get() = t("practiceMinShort")
+    val practiceSecShort get() = t("practiceSecShort")
+    val practiceNoBpm get() = t("practiceNoBpm")
+    val practiceRest get() = t("practiceRest")
+    val practiceStepOf get() = t("practiceStepOf")
+    val practiceOf get() = t("practiceOf")
+    val practiceRemaining get() = t("practiceRemaining")
+    val practiceTotalRemaining get() = t("practiceTotalRemaining")
+    val practiceNext get() = t("practiceNext")
+    val practiceLastStep get() = t("practiceLastStep")
+    val practicePause get() = t("practicePause")
+    val practiceResume get() = t("practiceResume")
+    val practiceSkip get() = t("practiceSkip")
+    val practiceStop get() = t("practiceStop")
+    val practiceFinished get() = t("practiceFinished")
+    val practiceFinishedDesc get() = t("practiceFinishedDesc")
+    val practiceBack get() = t("practiceBack")
+    val practiceClose get() = t("practiceClose")
+    val practiceAdd get() = t("practiceAdd")
+    val practiceBpmChip get() = t("practiceBpmChip")
+    /** Program/step names of the sample routine created on first launch. */
+    val practiceSeedTitle get() = t("practiceSeedTitle")
+    val practiceSeedLongTones get() = t("practiceSeedLongTones")
+    val practiceSeedScales get() = t("practiceSeedScales")
+    val practiceSeedShortBreak get() = t("practiceSeedShortBreak")
+
+    // ---- tuner hints -------------------------------------------------------
+    val hintMicOff get() = t("hintMicOff")
+    val hintListening get() = t("hintListening")
+    val hintPerfect get() = t("hintPerfect")
+    val hintFlat get() = t("hintFlat")
+    val hintSharp get() = t("hintSharp")
+
+    // ---- cents ruler -------------------------------------------------------
+    val centsMinus50 get() = t("centsMinus50")
+    val centsMinus25 get() = t("centsMinus25")
+    val centsPlus25 get() = t("centsPlus25")
+    val centsPlus50 get() = t("centsPlus50")
+    val centsZero get() = t("centsZero")
+
+    // ---- settings ----------------------------------------------------------
+    val settingsTitle get() = t("settingsTitle")
+    val micSensitivity get() = t("micSensitivity")
+    val micSensitivityDesc get() = t("micSensitivityDesc")
+    val quarterTones get() = t("quarterTones")
+    val quarterTonesDesc get() = t("quarterTonesDesc")
+    val hapticsTitle get() = t("hapticsTitle")
+    val hapticsDesc get() = t("hapticsDesc")
+    val particlesTitle get() = t("particlesTitle")
+    val particlesDesc get() = t("particlesDesc")
+    val confirmSoundTitle get() = t("confirmSoundTitle")
+    val confirmSoundDesc get() = t("confirmSoundDesc")
+    val keepScreenOnTitle get() = t("keepScreenOnTitle")
+    val keepScreenOnDesc get() = t("keepScreenOnDesc")
+    val refFreqTitle get() = t("refFreqTitle")
+    val refFreqRange get() = t("refFreqRange")
+    val playReference get() = t("playReference")
+    val themesSection get() = t("themesSection")
+    val themeLight get() = t("themeLight")
+    val themeLightDesc get() = t("themeLightDesc")
+    val themePersian get() = t("themePersian")
+    val themePersianDesc get() = t("themePersianDesc")
+    val themeNeon get() = t("themeNeon")
+    val themeNeonDesc get() = t("themeNeonDesc")
+    val privacyNote get() = t("privacyNote")
+    val languageTitle get() = t("languageTitle")
+    val languageDesc get() = t("languageDesc")
+    val languageFa get() = t("languageFa")
+    val languageEn get() = t("languageEn")
+    val versionWord get() = t("versionWord")
+    val aboutSection get() = t("aboutSection")
+    val aboutGitHub get() = t("aboutGitHub")
+    val aboutGitHubDesc get() = t("aboutGitHubDesc")
+    val aboutTelegram get() = t("aboutTelegram")
+    val aboutTelegramDesc get() = t("aboutTelegramDesc")
+    val aboutWebsite get() = t("aboutWebsite")
+    val aboutWebsiteDesc get() = t("aboutWebsiteDesc")
+    val aboutReportBug get() = t("aboutReportBug")
+    val aboutReportBugDesc get() = t("aboutReportBugDesc")
+    val supportTitle get() = t("supportTitle")
+    val supportDesc get() = t("supportDesc")
+    val payRial get() = t("payRial")
+    val payCrypto get() = t("payCrypto")
+    val linkComingSoon get() = t("linkComingSoon")
+    val retry get() = t("retry")
+    val donateScreenTitle get() = t("donateScreenTitle")
+    val donateSecureNote get() = t("donateSecureNote")
+    val donateError get() = t("donateError")
+    val donateOpenInBrowser get() = t("donateOpenInBrowser")
+    val cryptoWalletsTitle get() = t("cryptoWalletsTitle")
+    val cryptoWalletsDesc get() = t("cryptoWalletsDesc")
+    val copiedToast get() = t("copiedToast")
+    val closeWord get() = t("closeWord")
+
+    // ---- updates -----------------------------------------------------------
+    val updateSection get() = t("updateSection")
+    val checkForUpdate get() = t("checkForUpdate")
+    val checkingNow get() = t("checkingNow")
+    val lastCheck get() = t("lastCheck")
+    val neverChecked get() = t("neverChecked")
+    val upToDate get() = t("upToDate")
+    val updateFailed get() = t("updateFailed")
+    val updateNotFound get() = t("updateNotFound")
+    val updateServerError get() = t("updateServerError")
+    val newVersion get() = t("newVersion")
+    val available get() = t("available")
+    val autoUpdateTitle get() = t("autoUpdateTitle")
+    val autoUpdateDesc get() = t("autoUpdateDesc")
+    val viewAction get() = t("viewAction")
+    val downloadApk get() = t("downloadApk")
+    val downloading get() = t("downloading")
+    val readyToInstall get() = t("readyToInstall")
+    val installNow get() = t("installNow")
+    val installPermissionNeeded get() = t("installPermissionNeeded")
+
+    // ---- metronome ---------------------------------------------------------
+    val metronomeTitle get() = t("metronomeTitle")
+    val slower get() = t("slower")
+    val faster get() = t("faster")
+    val playStop get() = t("playStop")
+    val playAction get() = t("playAction")
+    val stopAction get() = t("stopAction")
+    val subdivisionTitle get() = t("subdivisionTitle")
+    val timeSigTitle get() = t("timeSigTitle")
+    val beatCountWord get() = t("beatCountWord")
+    val less get() = t("less")
+    val more get() = t("more")
+    val accentPattern get() = t("accentPattern")
+    val accentStrong get() = t("accentStrong")
+    val accentMedium get() = t("accentMedium")
+    val accentNone get() = t("accentNone")
+    val accentHint get() = t("accentHint")
+    val tapTitle get() = t("tapTitle")
+    val tapLast get() = t("tapLast")
+    val tapHint get() = t("tapHint")
+    val practiceTime get() = t("practiceTime")
+    val resetWord get() = t("resetWord")
+    val autoRamp get() = t("autoRamp")
+    val targetWord2 get() = t("targetWord2")
+    val targetBpm get() = t("targetBpm")
+    val soundType get() = t("soundType")
+    val presetsTitle get() = t("presetsTitle")
+    val presetsEmpty get() = t("presetsEmpty")
+    val beatsSuffix get() = t("beatsSuffix")
+    val savePresetTitle get() = t("savePresetTitle")
+    val presetNameHint get() = t("presetNameHint")
+    val customSig get() = t("customSig")
+    val customSigTitle get() = t("customSigTitle")
+    val customSigHint get() = t("customSigHint")
+    val applyWord get() = t("applyWord")
+
+    /** Localized label of a metronome subdivision (4/4, 2/4, …). */
+    fun subdivisionLabel(sub: MetronomeEngine.Subdivision): String = t(
+        when (sub) {
+            MetronomeEngine.Subdivision.WHOLE -> "subdivisionWhole"
+            MetronomeEngine.Subdivision.HALF -> "subdivisionHalf"
+            MetronomeEngine.Subdivision.QUARTER -> "subdivisionQuarter"
+            MetronomeEngine.Subdivision.EIGHTH -> "subdivisionEighth"
+            MetronomeEngine.Subdivision.SIXTEENTH -> "subdivisionSixteenth"
+            MetronomeEngine.Subdivision.THIRTY_SECOND -> "subdivisionThirtySecond"
+        }
+    )
+
+    /** Localized name of a click sound (Wood, Classic, Digital, Kick, Tombak). */
+    fun soundLabel(sound: ClickSynth.ClickSound): String = t(
+        when (sound) {
+            ClickSynth.ClickSound.WOOD -> "soundWood"
+            ClickSynth.ClickSound.CLASSIC -> "soundClassic"
+            ClickSynth.ClickSound.DIGITAL -> "soundDigital"
+            ClickSynth.ClickSound.KICK -> "soundKick"
+            ClickSynth.ClickSound.TOMBAK -> "soundTombak"
+        }
+    )
+
+    // ---- live band ---------------------------------------------------------
+    val bandTitle get() = t("bandTitle")
+    val bandSubtitle get() = t("bandSubtitle")
+    val bandYourName get() = t("bandYourName")
+    val bandNameHint get() = t("bandNameHint")
+    val bandRoomName get() = t("bandRoomName")
+    val bandRoomHint get() = t("bandRoomHint")
+    val bandHostCta get() = t("bandHostCta")
+    val bandJoinCta get() = t("bandJoinCta")
+    val bandSearching get() = t("bandSearching")
+    val bandNothingFound get() = t("bandNothingFound")
+    val bandDiscoverFailed get() = t("bandDiscoverFailed")
+    val bandJoining get() = t("bandJoining")
+    val bandConnectFailed get() = t("bandConnectFailed")
+    val bandMembers get() = t("bandMembers")
+    val bandYou get() = t("bandYou")
+    val bandHostBadge get() = t("bandHostBadge")
+    val bandLeave get() = t("bandLeave")
+    val bandEndSession get() = t("bandEndSession")
+    val bandWaiting get() = t("bandWaiting")
+    val bandBack get() = t("bandBack")
+
+    // ---- ear training ------------------------------------------------------
+    val earTitle get() = t("earTitle")
+    val difficulty get() = t("difficulty")
+    val optionsWord get() = t("optionsWord")
+    val playRefFirst get() = t("playRefFirst")
+    val scoreRound get() = t("scoreRound")
+    val scorePoints get() = t("scorePoints")
+    val scoreStreak get() = t("scoreStreak")
+    val scoreBest get() = t("scoreBest")
+    val earStartPrompt get() = t("earStartPrompt")
+    val earListenPrompt get() = t("earListenPrompt")
+    val btnStartRound get() = t("btnStartRound")
+    val btnNextRound get() = t("btnNextRound")
+    val btnReplayNote get() = t("btnReplayNote")
+    val earHint get() = t("earHint")
+    val praiseList get() = t("praiseList").split("|")
+    fun wrongAnswer(note: String) = fmt("wrongAnswer", "note" to note)
+
+    // ---- history -----------------------------------------------------------
+    val historyTitle get() = t("historyTitle")
+    val clearHistory get() = t("clearHistory")
+    val chartTitle get() = t("chartTitle")
+    val chartSubtitle get() = t("chartSubtitle")
+    val last7Days get() = t("last7Days")
+    val legendDaily get() = t("legendDaily")
+    val legendWeekAvg get() = t("legendWeekAvg")
+    val statWeekCount get() = t("statWeekCount")
+    val statBestDay get() = t("statBestDay")
+    val statAvgAcc get() = t("statAvgAcc")
+    val trendTitle get() = t("trendTitle")
+    val trendEmpty get() = t("trendEmpty")
+    val recentTunings get() = t("recentTunings")
+    val nothingYet get() = t("nothingYet")
+    fun trendUp(delta: String) = fmt("trendUp", "delta" to delta)
+    fun trendDown(delta: String) = fmt("trendDown", "delta" to delta)
+
+    /** Short localized weekday name for the 7-day chart. */
+    fun weekday(javaDay: java.time.DayOfWeek): String = t(
+        when (javaDay) {
+            java.time.DayOfWeek.SATURDAY -> "weekdaySat"
+            java.time.DayOfWeek.SUNDAY -> "weekdaySun"
+            java.time.DayOfWeek.MONDAY -> "weekdayMon"
+            java.time.DayOfWeek.TUESDAY -> "weekdayTue"
+            java.time.DayOfWeek.WEDNESDAY -> "weekdayWed"
+            java.time.DayOfWeek.THURSDAY -> "weekdayThu"
+            java.time.DayOfWeek.FRIDAY -> "weekdayFri"
+        }
+    )
+
+    // ---- instruments -------------------------------------------------------
+    val pickInstrument get() = t("pickInstrument")
+    val chromaticAll get() = t("chromaticAll")
+    val standardTuning get() = t("standardTuning")
+
+    /** Localized instrument name (Persian names in FA, translated otherwise). */
+    fun instrumentName(inst: InstrumentDef): String =
+        if (lang == AppLanguage.FA) inst.faName
+        else tOrNull("inst_" + inst.id) ?: inst.enName
+
+    /**
+     * Localized tuning name. Persian keeps the repository name; the other
+     * languages translate the descriptive names and fall back to the Latin
+     * notation (C–G–C, DADGAD, C4 …), which is international.
+     */
+    fun tuningName(def: TuningDef): String {
+        if (lang == AppLanguage.FA) return def.name
+        val key = when (def.latinName) {
+            "Standard" -> "tuningStandard"
+            "Drop D" -> "tuningDropD"
+            "Half-step down" -> "tuningHalfDown"
+            "Open G" -> "tuningOpenG"
+            "DADGAD" -> "tuningDadgad"
+            "G tuning" -> "tuningGTuning"
+            "A tuning" -> "tuningATuning"
+            "All notes" -> "tuningAllNotes"
+            else -> null
+        }
+        return key?.let { tOrNull(it) } ?: def.latinName.ifBlank { def.name }
+    }
+
+    fun tuningsOf(name: String) = fmt("tuningsOf", "name" to name)
+
+    /** Deviation label of the cents ruler, e.g. «اختلاف: 12 سنت». */
+    fun deviation(cents: String) = fmt("deviation", "cents" to cents)
+
+    /** Localized 24-TET note name (دو/ر/…, C/D/…, Do/Ré/…, ド/レ/…). */
+    fun noteName(step: Int): String = MusicTheory.localizedName(step, lang)
 }
 
 /** CompositionLocal holding the active [Strings]. */

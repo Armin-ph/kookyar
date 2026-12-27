@@ -15,8 +15,9 @@ data class TuningDef(
     val latinName: String,
     val strings: List<StringSpec>
 ) {
-    /** Localized display name (Persian or Latin). */
-    fun localizedName(lang: AppLanguage): String = if (lang.isFa) name else latinName.ifBlank { name }
+    /** Localized display name (Persian / translated / Latin fallback). */
+    fun localizedName(lang: AppLanguage): String =
+        com.kookyar.app.core.i18n.stringsOf(lang).tuningName(this)
 }
 
 enum class InstrumentFamily { PERSIAN, WESTERN, UNIVERSAL }
@@ -32,8 +33,9 @@ data class InstrumentDef(
 ) {
     val isChromatic: Boolean get() = tunings.all { it.strings.isEmpty() }
 
-    /** Localized display name (Persian or English). */
-    fun localizedName(lang: AppLanguage): String = if (lang.isFa) faName else enName
+    /** Localized display name (Persian / translated / English fallback). */
+    fun localizedName(lang: AppLanguage): String =
+        com.kookyar.app.core.i18n.stringsOf(lang).instrumentName(this)
 }
 
 /** A logged tuning session (for the history page). */

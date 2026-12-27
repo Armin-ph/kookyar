@@ -25,7 +25,7 @@ fun KookyarTheme(
 ) {
     val palette = paletteFor(mode)
     val strings = Strings(language)
-    val dir = if (language.isFa) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val dir = if (language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(
         LocalKookColors provides palette,
         LocalAppLang provides language,

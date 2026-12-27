@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,7 +102,9 @@ import com.kookyar.app.utils.toNum
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onOpenDonate: () -> Unit = {},
@@ -162,15 +166,18 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectChip(
-                    label = s.languageFa,
-                    selected = state.language == AppLanguage.FA
-                ) { vm.setLanguage(AppLanguage.FA.code) }
-                SelectChip(
-                    label = s.languageEn,
-                    selected = state.language == AppLanguage.EN
-                ) { vm.setLanguage(AppLanguage.EN.code) }
+            // All supported languages, each shown in its own native name.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AppLanguage.entries.forEach { l ->
+                    SelectChip(
+                        label = l.nativeName,
+                        selected = state.language == l
+                    ) { vm.setLanguage(l.code) }
+                }
             }
         }
 
@@ -639,8 +646,16 @@ private fun lastCheckText(epochMs: Long, lang: AppLanguage): String {
     return if (epochMs <= 0L) {
         s.neverChecked
     } else {
-        val formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd  HH:mm")
-        val text = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(formatter)
+        val zoned = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
+        // FA / EN keep the familiar yyyy/MM/dd HH:mm layout; other languages
+        // use the locale's own short date-time format.
+        val text = when (lang) {
+            AppLanguage.FA, AppLanguage.EN ->
+                DateTimeFormatter.ofPattern("yyyy/MM/dd  HH:mm").format(zoned)
+            else -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                .withLocale(lang.locale)
+                .format(zoned)
+        }
         "${s.lastCheck}: ${text.toNum(lang)}"
     }
 }

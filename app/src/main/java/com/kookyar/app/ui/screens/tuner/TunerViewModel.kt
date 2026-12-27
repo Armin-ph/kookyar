@@ -42,7 +42,7 @@ class TunerViewModel : ViewModel() {
         val clarity: Float = 0f,
         /** Down-sampled mic samples for the live oscilloscope view. */
         val waveform: FloatArray = FloatArray(0),
-        val displayNote: String = "لا",
+        val displayNote: String = "",
         val displayCents: Double = 0.0,
         val targetHz: Double = 0.0,
         val inTune: Boolean = false,
@@ -228,10 +228,12 @@ class TunerViewModel : ViewModel() {
                 accuracy = m.accuracy
             } else {
                 // BUGFIX (needle stuck at ±50): when the sound stops we keep
-                // the previous NOTE NAME (initial «لا» like the web, a giant
-                // «؟» looked like a bug) but the cents MUST fall back to 0 -
-                // otherwise the needle stayed pegged at the last ±50 reading
-                // while the status said «داره گوش می‌دیم».
+                // a note name (never «؟», that looked like a bug) but the
+                // cents MUST fall back to 0 — otherwise the needle stayed
+                // pegged at the last ±50 reading while the status said
+                // «listening». The idle name is A (the reference note) in the
+                // ACTIVE language, so it is never a stray Persian «لا».
+                note = strings.noteName(18)
                 cents = 0.0
                 accuracy = 0
             }

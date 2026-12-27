@@ -35,7 +35,11 @@ data class AppSettings(
     val instrumentId: String = "guitar",
     val tuningId: String = "std",
     val playerName: String = "",
-    val language: AppLanguage = AppLanguage.FA,
+    /**
+     * UI language. Default = device language (English if unsupported); a
+     * stored manual choice always wins (see AppLanguage.fromCode).
+     */
+    val language: AppLanguage = AppLanguage.deviceDefault(),
     val lastUpdateCheck: Long = 0L,
     /** Silent update check on app launch (behind the settings toggle). */
     val autoUpdateCheck: Boolean = true

@@ -283,7 +283,7 @@ fun HistoryScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    formatTime(rec.at),
+                                    formatTime(rec.at).toNum(lang),
                                     fontFamily = Vazirmatn,
                                     fontSize = 10.sp,
                                     color = palette.textDim

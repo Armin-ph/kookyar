@@ -68,11 +68,76 @@ object MusicTheory {
         "A♯", "B↓", "B", "B↑"
     )
 
+    // Localized 24-step note tables for the other UI languages.
+    // Fixed-do names follow each language's standard notation; ♯ marks a
+    // sharp and ↑/↓ a quarter-tone step (half-sharp / half-flat).
+    private val ES_24 = listOf(
+        "Do", "Do↑", "Do♯", "Re↓", "Re", "Re↑", "Re♯", "Mi↓", "Mi", "Mi↑",
+        "Fa", "Fa↑", "Fa♯", "Sol↓", "Sol", "Sol↑", "Sol♯", "La↓", "La", "La↑",
+        "La♯", "Si↓", "Si", "Si↑"
+    )
+
+    private val FR_24 = listOf(
+        "Do", "Do↑", "Do♯", "Ré↓", "Ré", "Ré↑", "Ré♯", "Mi↓", "Mi", "Mi↑",
+        "Fa", "Fa↑", "Fa♯", "Sol↓", "Sol", "Sol↑", "Sol♯", "La↓", "La", "La↑",
+        "La♯", "Si↓", "Si", "Si↑"
+    )
+
+    private val PT_24 = listOf(
+        "Dó", "Dó↑", "Dó♯", "Ré↓", "Ré", "Ré↑", "Ré♯", "Mi↓", "Mi", "Mi↑",
+        "Fá", "Fá↑", "Fá♯", "Sol↓", "Sol", "Sol↑", "Sol♯", "Lá↓", "Lá", "Lá↑",
+        "Lá♯", "Si↓", "Si", "Si↑"
+    )
+
+    /** German naming: B is called H; sharps are written with ♯. */
+    private val DE_24 = listOf(
+        "C", "C↑", "C♯", "D↓", "D", "D↑", "D♯", "E↓", "E", "E↑",
+        "F", "F↑", "F♯", "G↓", "G", "G↑", "G♯", "A↓", "A", "A↑",
+        "A♯", "H↓", "H", "H↑"
+    )
+
+    private val JA_24 = listOf(
+        "ド", "ド↑", "ド♯", "レ↓", "レ", "レ↑", "レ♯", "ミ↓", "ミ", "ミ↑",
+        "ファ", "ファ↑", "ファ♯", "ソ↓", "ソ", "ソ↑", "ソ♯", "ラ↓", "ラ", "ラ↑",
+        "ラ♯", "シ↓", "シ", "シ↑"
+    )
+
+    private val RU_24 = listOf(
+        "До", "До↑", "До♯", "Ре↓", "Ре", "Ре↑", "Ре♯", "Ми↓", "Ми", "Ми↑",
+        "Фа", "Фа↑", "Фа♯", "Соль↓", "Соль", "Соль↑", "Соль♯", "Ля↓", "Ля", "Ля↑",
+        "Ля♯", "Си↓", "Си", "Си↑"
+    )
+
+    /** Arabic naming: بيمول = flat, دييز = sharp, نصف = half (quarter tone). */
+    private val AR_24 = listOf(
+        "دو", "دو نصف دييز", "دو دييز", "ري نصف بيمول", "ري", "ري نصف دييز", "ري دييز",
+        "مي نصف بيمول", "مي", "مي نصف دييز", "فا", "فا نصف دييز", "فا دييز",
+        "صول نصف بيمول", "صول", "صول نصف دييز", "صول دييز", "لا نصف بيمول", "لا",
+        "لا نصف دييز", "لا دييز", "سي نصف بيمول", "سي", "سي نصف دييز"
+    )
+
     /** Persian name for a 24-TET step (q must be wrapped into 0..23). */
     fun faName(step: Int): String = FA_24[((step % 24) + 24) % 24]
 
     /** Latin name for a 24-TET step. */
     fun enName(step: Int): String = EN_24[((step % 24) + 24) % 24]
+
+    /** Localized 24-TET note name for any UI language. */
+    fun localizedName(step: Int, lang: com.kookyar.app.core.i18n.AppLanguage): String {
+        val table = when (lang) {
+            com.kookyar.app.core.i18n.AppLanguage.FA -> FA_24
+            com.kookyar.app.core.i18n.AppLanguage.EN -> EN_24
+            com.kookyar.app.core.i18n.AppLanguage.ES -> ES_24
+            com.kookyar.app.core.i18n.AppLanguage.AR -> AR_24
+            com.kookyar.app.core.i18n.AppLanguage.FR -> FR_24
+            com.kookyar.app.core.i18n.AppLanguage.DE -> DE_24
+            com.kookyar.app.core.i18n.AppLanguage.PT_BR -> PT_24
+            com.kookyar.app.core.i18n.AppLanguage.JA -> JA_24
+            com.kookyar.app.core.i18n.AppLanguage.ZH_CN -> EN_24 // C D E F G A B is standard in China
+            com.kookyar.app.core.i18n.AppLanguage.RU -> RU_24
+        }
+        return table[((step % 24) + 24) % 24]
+    }
 
     /** True when the step is a quarter tone (odd index) i.e. کرن/سری. */
     fun isQuarterTone(step: Int): Boolean = ((step % 24) + 24) % 24 % 2 == 1
